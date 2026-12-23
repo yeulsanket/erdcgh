@@ -1,0 +1,223 @@
+{
+  "title": "K-Nearest Neighbors (Instagram Reel)",
+  "voice_profile": "AI_WITH_SANKET_MASTER_VOICE",
+  "voice_id": "en-IN-PrabhatNeural",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "total_duration": 78.026,
+  "total_frames": 2341,
+  "output_filename": "AI_With_Sanket_KNN_Instagram.mp4",
+  "scenes": [
+    {
+      "id": "k1_hook",
+      "start": 0.0,
+      "speech_start": 0.22,
+      "speech_end": 8.784,
+      "end": 8.944,
+      "caps": [
+        {
+          "text": "Forget *neural networks.*",
+          "start": 0.22,
+          "end": 2.235
+        },
+        {
+          "text": "One of the *smartest*",
+          "start": 2.235,
+          "end": 3.602
+        },
+        {
+          "text": "AI algorithms literally",
+          "start": 3.602,
+          "end": 5.258
+        },
+        {
+          "text": "asks its *neighbors.*",
+          "start": 5.258,
+          "end": 6.985
+        },
+        {
+          "text": "*K-Nearest Neighbors.*",
+          "start": 6.985,
+          "end": 8.784
+        }
+      ]
+    },
+    {
+      "id": "k2_setup",
+      "start": 8.884,
+      "speech_start": 8.944,
+      "speech_end": 21.274,
+      "end": 21.434,
+      "caps": [
+        {
+          "text": "A *mystery dot* drops.",
+          "start": 8.944,
+          "end": 11.297
+        },
+        {
+          "text": "*RED* team or *BLUE?*",
+          "start": 11.297,
+          "end": 13.368
+        },
+        {
+          "text": "No complex math.",
+          "start": 13.368,
+          "end": 15.344
+        },
+        {
+          "text": "No curve. No line.",
+          "start": 15.344,
+          "end": 17.509
+        },
+        {
+          "text": "It *measures distance*",
+          "start": 17.509,
+          "end": 19.391
+        },
+        {
+          "text": "to *every point.*",
+          "start": 19.391,
+          "end": 21.274
+        }
+      ]
+    },
+    {
+      "id": "k3_kflip",
+      "start": 21.374,
+      "speech_start": 21.434,
+      "speech_end": 42.844,
+      "end": 43.024,
+      "caps": [
+        {
+          "text": "Now watch the *twist.*",
+          "start": 21.434,
+          "end": 24.045
+        },
+        {
+          "text": "*K = 1?* Closest is *RED.*",
+          "start": 24.045,
+          "end": 26.864
+        },
+        {
+          "text": "Expand to *K = 3.*",
+          "start": 26.864,
+          "end": 29.058
+        },
+        {
+          "text": "2 Blue · 1 Red.",
+          "start": 29.058,
+          "end": 31.147
+        },
+        {
+          "text": "It *FLIPS* to *BLUE.*",
+          "start": 31.147,
+          "end": 33.444
+        },
+        {
+          "text": "Expand to *K = 5.*",
+          "start": 33.444,
+          "end": 35.637
+        },
+        {
+          "text": "3 Red · 2 Blue.",
+          "start": 35.637,
+          "end": 37.726
+        },
+        {
+          "text": "*FLIPS BACK* to *RED!*",
+          "start": 37.726,
+          "end": 40.128
+        },
+        {
+          "text": "*K changes everything.*",
+          "start": 40.128,
+          "end": 42.844
+        }
+      ]
+    },
+    {
+      "id": "k4_secret",
+      "start": 42.964,
+      "speech_start": 43.024,
+      "speech_end": 62.95,
+      "end": 63.11,
+      "caps": [
+        {
+          "text": "The *crazy secret:*",
+          "start": 43.024,
+          "end": 45.253
+        },
+        {
+          "text": "It's a *LAZY LEARNER.*",
+          "start": 45.253,
+          "end": 48.53
+        },
+        {
+          "text": "*Zero* training phase.",
+          "start": 48.53,
+          "end": 51.807
+        },
+        {
+          "text": "Millions of rows?",
+          "start": 51.807,
+          "end": 54.691
+        },
+        {
+          "text": "Gets *SLOW.*",
+          "start": 54.691,
+          "end": 56.658
+        },
+        {
+          "text": "Always *scale features*",
+          "start": 56.658,
+          "end": 59.411
+        },
+        {
+          "text": "or *salary* crushes *age.*",
+          "start": 59.411,
+          "end": 62.95
+        }
+      ]
+    },
+    {
+      "id": "k5_realworld",
+      "start": 63.05,
+      "speech_start": 63.11,
+      "speech_end": 76.676,
+      "end": 78.026,
+      "caps": [
+        {
+          "text": "*Netflix.* Spam filters.",
+          "start": 63.11,
+          "end": 65.784
+        },
+        {
+          "text": "*Fraud detection.*",
+          "start": 65.784,
+          "end": 67.863
+        },
+        {
+          "text": "Simple. *Visual.*",
+          "start": 67.863,
+          "end": 69.844
+        },
+        {
+          "text": "*Deadly effective.*",
+          "start": 69.844,
+          "end": 72.022
+        },
+        {
+          "text": "Follow *AI WITH SANKET*",
+          "start": 72.022,
+          "end": 74.102
+        },
+        {
+          "text": "for AI in *60 seconds.*",
+          "start": 74.102,
+          "end": 76.676
+        }
+      ]
+    }
+  ]
+}

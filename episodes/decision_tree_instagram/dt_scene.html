@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Decision Trees — Instagram Reel 9:16 (VIRAL STYLE)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #06090F; color: #FFFFFF;
+    font-family: 'Segoe UI Variable Display', 'Arial Black', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 42%, #14242E 0%, #090E16 58%, #04060A 100%);
+  }
+  #cam { position: absolute; inset: 0; width: 1080px; height: 1920px; will-change: transform; }
+  canvas#bg { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 5; }
+  #ui { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 25; }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 30;
+    background:
+      radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 44%, rgba(2,4,8,0.72) 100%),
+      linear-gradient(to top, rgba(4,6,10,0.88) 0%, rgba(4,6,10,0.20) 24%, rgba(4,6,10,0) 42%),
+      linear-gradient(to bottom, rgba(4,6,10,0.68) 0%, rgba(4,6,10,0) 14%);
+  }
+  #scanlines {
+    position: absolute; inset: 0; pointer-events: none; z-index: 32; opacity: 0.14;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 4px);
+  }
+  #flash {
+    position: absolute; inset: 0; pointer-events: none; z-index: 48; opacity: 0;
+    background: radial-gradient(circle at 50% 46%, rgba(255,220,130,0.85), rgba(56,229,157,0.32) 45%, rgba(0,0,0,0) 80%);
+    mix-blend-mode: screen;
+  }
+  #pbar {
+    position: absolute; top: 0; left: 0; height: 7px; z-index: 65;
+    background: linear-gradient(90deg, #38E59D, #FFD257, #FF595E);
+    box-shadow: 0 0 18px rgba(56,229,157,0.85);
+  }
+  #badge {
+    position: absolute; top: 112px; left: 56px; z-index: 52;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(8,12,18,0.88);
+    border: 1.5px solid rgba(56,229,157,0.48);
+    font-size: 18px; font-weight: 900; letter-spacing: 0.2em; color: #FFFFFF; text-transform: uppercase;
+  }
+  #badge .dot { width: 11px; height: 11px; border-radius: 50%; background: #38E59D; box-shadow: 0 0 12px #38E59D; }
+  #brandRight {
+    position: absolute; top: 120px; right: 56px; z-index: 52;
+    font-size: 17px; font-weight: 900; letter-spacing: 0.16em; color: rgba(255,210,87,0.88);
+  }
+  #cap {
+    position: absolute; bottom: 335px; left: 50%; z-index: 55;
+    transform: translateX(-50%); width: 920px; text-align: center;
+    font-size: 64px; font-weight: 900; line-height: 1.12;
+    letter-spacing: -0.025em; text-transform: uppercase; color: #FFFFFF;
+    text-shadow: 0 8px 28px rgba(0,0,0,0.96), 0 0 10px rgba(0,0,0,0.96);
+  }
+  #cap .hl { color: #FFD257; text-shadow: 0 0 26px rgba(255,210,87,0.6), 0 8px 24px rgba(0,0,0,0.96); }
+  .slam { font-family: 'Arial Black', 'Segoe UI Variable Display', Impact, sans-serif; font-weight: 900; letter-spacing: -0.035em; text-transform: uppercase; line-height: 0.96; }
+  .stamp {
+    display: inline-block; padding: 12px 32px; border: 7px solid #FF595E; color: #FF595E;
+    font-family: 'Arial Black', Impact, sans-serif; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;
+    background: rgba(18,5,8,0.78); box-shadow: 0 0 46px rgba(255,89,94,0.48), inset 0 0 24px rgba(255,89,94,0.2);
+  }
+  .stamp.green { border-color: #38E59D; color: #38E59D; background: rgba(4,20,14,0.82); box-shadow: 0 0 46px rgba(56,229,157,0.48); }
+  .stamp.gold { border-color: #FFD257; color: #FFD257; background: rgba(22,16,4,0.82); box-shadow: 0 0 46px rgba(255,210,87,0.48); }
+  .node {
+    position: absolute; transform: translate(-50%,-50%);
+    padding: 16px 26px; border-radius: 14px; text-align: center;
+    background: rgba(10,16,26,0.92); border: 3px solid rgba(255,210,87,0.7);
+    box-shadow: 0 12px 34px rgba(0,0,0,0.55);
+  }
+  .node .lbl { font-size: 15px; font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 4px; }
+  .node .txt { font-size: 28px; font-weight: 900; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <canvas id="bg" width="1080" height="1920"></canvas>
+    <div id="ui"></div>
+  </div>
+  <div class="vignette"></div>
+  <div id="scanlines"></div>
+  <div id="flash"></div>
+  <div id="badge"><span class="dot" id="bdot"></span><span id="btxt">AI IN 60 SECONDS</span></div>
+  <div id="brandRight">AI WITH SANKET</div>
+  <div id="cap"></div>
+  <div id="pbar"></div>
+</div>
+
+<script>
+const GREEN = '#38E59D', GOLD = '#FFD257', RED = '#FF595E', BLUE = '#4FE3FF';
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const lerp = (a,b,t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeExpo = t => clamp(t) === 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t));
+const easeInOut = t => -(Math.cos(Math.PI * clamp(t)) - 1) / 2;
+const springPop = t => {
+  t = clamp(t);
+  return 1 + Math.pow(2, -9 * t) * Math.sin((t * 10 - 0.75) * 2.1) * 0.44 * (t < 1 ? 1 : 0);
+};
+
+const EMBERS = Array.from({length: 72}, (_, i) => ({
+  x: (i * 7919) % 1080, y: (i * 104729) % 1920,
+  r: 1.2 + ((i * 29) % 100) / 36, vy: 42 + ((i * 17) % 90),
+  vx: ((i % 2 ? 1 : -1) * (10 + (i % 18))), op: 0.14 + ((i * 31) % 50) / 115,
+  c: i % 3 === 0 ? '56,229,157' : (i % 3 === 1 ? '255,210,87' : '79,227,255'),
+}));
+
+const ctx = document.getElementById('bg').getContext('2d');
+const ui = document.getElementById('ui');
+const cam = document.getElementById('cam');
+const flash = document.getElementById('flash');
+const capEl = document.getElementById('cap');
+const pbar = document.getElementById('pbar');
+const badge = document.getElementById('badge');
+const br = document.getElementById('brandRight');
+const btxt = document.getElementById('btxt');
+const bdot = document.getElementById('bdot');
+
+function drawBg(t, glowHex='rgba(56,229,157,0.16)') {
+  ctx.clearRect(0, 0, 1080, 1920);
+  const g = ctx.createRadialGradient(540, 860, 40, 540, 860, 660);
+  g.addColorStop(0, glowHex); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.055)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= 1080; x += 90) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,1920); ctx.stroke(); }
+  for (let y = 0; y <= 1920; y += 90) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(1080,y); ctx.stroke(); }
+
+  for (const e of EMBERS) {
+    const yy = ((e.y - t * e.vy) % 1920 + 1920) % 1920;
+    const xx = ((e.x + Math.sin(t * 0.9 + e.y) * e.vx) % 1080 + 1080) % 1080;
+    ctx.fillStyle = `rgba(${e.c},${e.op.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(xx, yy, e.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// Reusable Loan Approval Decision Tree SVG + HTML Nodes
+function treeHTML(opts={}) {
+  const { showRoot=1, showL1=1, showL2=1, activePath=0, pulseDot=null, showStamp=false, stampScale=1 } = opts;
+  // Coordinates: Root (540, 500) -> L1 NO (260, 820) REJECT | L1 YES (760, 820) Score>700?
+  // L1 YES -> L2 NO (535, 1140) REVIEW | L2 YES (880, 1140) APPROVE!
+  const p1 = activePath >= 1 ? GREEN : 'rgba(255,255,255,0.22)';
+  const p2 = activePath >= 2 ? GREEN : 'rgba(255,255,255,0.22)';
+  const w1 = activePath >= 1 ? 8 : 3.5;
+  const w2 = activePath >= 2 ? 8 : 3.5;
+
+  let dotHTML = '';
+  if (pulseDot) {
+    dotHTML = `<circle cx="${pulseDot[0].toFixed(1)}" cy="${pulseDot[1].toFixed(1)}" r="20" fill="${GOLD}" stroke="#FFF" stroke-width="5"/>`;
+  }
+
+  return `<svg width="1080" height="1920" style="position:absolute;inset:0;z-index:1">
+    ${showL1 > 0 ? `
+      <line x1="540" y1="535" x2="265" y2="800" stroke="rgba(255,89,94,${(0.75*showL1).toFixed(2)})" stroke-width="4" stroke-dasharray="10 8"/>
+      <line x1="540" y1="535" x2="760" y2="800" stroke="${p1}" stroke-width="${w1}" opacity="${showL1.toFixed(2)}"/>
+      <text x="358" y="648" fill="${RED}" font-size="24" font-weight="900" text-anchor="middle" opacity="${showL1.toFixed(2)}">NO</text>
+      <text x="692" y="648" fill="${activePath>=1?GREEN:GOLD}" font-size="24" font-weight="900" text-anchor="middle" opacity="${showL1.toFixed(2)}">YES</text>
+    ` : ''}
+    ${showL2 > 0 ? `
+      <line x1="760" y1="855" x2="530" y2="1125" stroke="rgba(255,210,87,${(0.72*showL2).toFixed(2)})" stroke-width="4" stroke-dasharray="10 8"/>
+      <line x1="760" y1="855" x2="875" y2="1125" stroke="${p2}" stroke-width="${w2}" opacity="${showL2.toFixed(2)}"/>
+      <text x="605" y="985" fill="${GOLD}" font-size="24" font-weight="900" text-anchor="middle" opacity="${showL2.toFixed(2)}">NO</text>
+      <text x="862" y="985" fill="${activePath>=2?GREEN:GOLD}" font-size="24" font-weight="900" text-anchor="middle" opacity="${showL2.toFixed(2)}">YES</text>
+    ` : ''}
+    ${dotHTML}
+  </svg>
+  ${showRoot > 0 ? `<div class="node" style="left:540px;top:500px;z-index:2;border-color:${GOLD};opacity:${showRoot.toFixed(2)}">
+    <div class="lbl" style="color:${GOLD}">ROOT NODE</div>
+    <div class="txt">INCOME &gt; ₹50K?</div>
+  </div>` : ''}
+  ${showL1 > 0 ? `<div class="node" style="left:265px;top:820px;z-index:2;border-color:${RED};opacity:${(showL1*(activePath>=1?0.45:1)).toFixed(2)}">
+    <div class="lbl" style="color:${RED}">LEAF</div>
+    <div class="txt" style="color:${RED}">REJECT</div>
+  </div>
+  <div class="node" style="left:760px;top:820px;z-index:2;border-color:${activePath>=1?GREEN:BLUE};opacity:${showL1.toFixed(2)}">
+    <div class="lbl" style="color:${activePath>=1?GREEN:BLUE}">SPLIT 2</div>
+    <div class="txt">SCORE &gt; 700?</div>
+  </div>` : ''}
+  ${showL2 > 0 ? `<div class="node" style="left:530px;top:1140px;z-index:2;border-color:${GOLD};opacity:${(showL2*(activePath>=2?0.45:1)).toFixed(2)}">
+    <div class="lbl" style="color:${GOLD}">LEAF</div>
+    <div class="txt" style="color:${GOLD}">REVIEW</div>
+  </div>
+  <div class="node" style="left:875px;top:1140px;z-index:2;border-color:${GREEN};background:rgba(4,28,18,0.95);box-shadow:0 0 42px rgba(56,229,157,0.45);opacity:${showL2.toFixed(2)}">
+    <div class="lbl" style="color:${GREEN}">LEAF</div>
+    <div class="txt" style="color:${GREEN}">APPROVE ✓</div>
+  </div>` : ''}
+  ${showStamp ? `<div style="position:absolute;top:1270px;width:100%;text-align:center;z-index:4"><div class="stamp green" style="font-size:60px;transform:scale(${stampScale.toFixed(3)}) rotate(-3deg)">APPROVED!</div></div>` : ''}`;
+}
+
+// Chaotic deep overfitting spaghetti tree SVG
+function overfitTreeSVG(pruneCut=0) {
+  let lines = '', dots = '';
+  const root = [540, 480];
+  const lvl1 = [[300, 650], [780, 650]];
+  const lvl2 = [[180, 820], [420, 820], [660, 820], [900, 820]];
+  const lvl3 = [[120, 1000],[240, 1000],[360, 1000],[480, 1000],[600, 1000],[720, 1000],[840, 1000],[960, 1000]];
+  const lvl4 = Array.from({length: 16}, (_, i) => [92 + i * 59.5, 1185]);
+  const noisyOp = (1 - clamp(pruneCut * 1.4)).toFixed(2);
+
+  lvl1.forEach(p => lines += `<line x1="${root[0]}" y1="${root[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${GOLD}" stroke-width="4"/>`);
+  lvl2.forEach((p,i) => lines += `<line x1="${lvl1[Math.floor(i/2)][0]}" y1="${lvl1[Math.floor(i/2)][1]}" x2="${p[0]}" y2="${p[1]}" stroke="${BLUE}" stroke-width="3.5"/>`);
+  lvl3.forEach((p,i) => lines += `<line x1="${lvl2[Math.floor(i/2)][0]}" y1="${lvl2[Math.floor(i/2)][1]}" x2="${p[0]}" y2="${p[1]}" stroke="${RED}" stroke-width="3" opacity="${noisyOp}"/>`);
+  lvl4.forEach((p,i) => lines += `<line x1="${lvl3[Math.floor(i/2)][0]}" y1="${lvl3[Math.floor(i/2)][1]}" x2="${p[0]}" y2="${p[1]}" stroke="${RED}" stroke-width="2.2" opacity="${noisyOp}"/>`);
+
+  dots += `<circle cx="${root[0]}" cy="${root[1]}" r="22" fill="${GOLD}" stroke="#FFF" stroke-width="3"/>`;
+  lvl1.forEach(p => dots += `<circle cx="${p[0]}" cy="${p[1]}" r="18" fill="${BLUE}" stroke="#FFF" stroke-width="3"/>`);
+  lvl2.forEach(p => dots += `<circle cx="${p[0]}" cy="${p[1]}" r="15" fill="${GREEN}" stroke="#FFF" stroke-width="2.5"/>`);
+  lvl3.forEach(p => dots += `<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="${RED}" opacity="${noisyOp}"/>`);
+  lvl4.forEach(p => dots += `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${RED}" opacity="${noisyOp}"/>`);
+
+  const beam = pruneCut > 0 ? `<line x1="60" y1="885" x2="${Math.round(60 + clamp(pruneCut*1.5)*960)}" y2="885" stroke="${GREEN}" stroke-width="8" stroke-linecap="round"/><text x="540" y="925" fill="${GREEN}" font-size="22" font-weight="900" text-anchor="middle" letter-spacing="4">MAX_DEPTH = 2 · PRUNED!</text>` : '';
+  return `<svg width="1080" height="1920" style="position:absolute;inset:0">${lines}${dots}${beam}</svg>`;
+}
+
+function buildBeats(tl) {
+  const s = Object.fromEntries(tl.scenes.map(x => [x.id, x]));
+  const lp = (a,b,u) => a + (b - a) * u;
+  const beats = [];
+  const add = (id, t0, t1, badge, flashAt, shakeAt, fn) => beats.push({id,t0,t1,badge,flashAt,shakeAt,fn});
+
+  // ── SCENE 1: HOOK ──
+  const d1a = s.d1_hook.start, d1b = s.d1_hook.end;
+  add('h1', d1a, lp(d1a, d1b, 0.36), 'AI PLAYS 20 QUESTIONS', true, d1a + 0.02, (u, t) => {
+    drawBg(t, 'rgba(255,89,94,0.16)');
+    const st = lerp(2.2, 1.0, easeExpo(clamp(u * 2.3)));
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:190px;gap:28px;text-align:center">
+      <div class="slam" style="font-size:66px;color:#FFFFFF">COMPLEX<br>FORMULAS?</div>
+      <div class="stamp" style="font-size:80px;transform:scale(${st.toFixed(3)}) rotate(-6deg)">NOPE.</div>
+    </div>`;
+  });
+
+  add('h2', lp(d1a, d1b, 0.36), d1b, 'ALGORITHM EXPLAINED', true, lp(d1a, d1b, 0.36) + 0.04, (u, t) => {
+    drawBg(t, 'rgba(56,229,157,0.20)');
+    const pop = springPop(u * 2.2);
+    ui.innerHTML = treeHTML({showRoot:1, showL1:clamp(u*2), showL2:clamp((u-0.2)*2), activePath:0})
+      + `<div style="position:absolute;top:212px;width:100%;text-align:center;transform:scale(${pop.toFixed(3)});z-index:4">
+          <div style="font-size:21px;letter-spacing:0.3em;color:#38E59D;font-weight:900;margin-bottom:6px">MEET THE ICON</div>
+          <div class="slam" style="font-size:74px;color:#FFD257;text-shadow:0 0 46px rgba(255,210,87,0.5),0 10px 30px rgba(0,0,0,0.9)">DECISION <span style="color:#FFFFFF">TREE</span></div>
+        </div>`;
+  });
+
+  // ── SCENE 2: LIVE LOAN DECISION TRACE ──
+  const d2a = s.d2_trace.start, d2b = s.d2_trace.end;
+  add('t_build', d2a, lp(d2a, d2b, 0.38), 'STEP 01 · SPLIT RULES', true, null, (u, t) => {
+    drawBg(t, 'rgba(79,227,255,0.16)');
+    ui.innerHTML = `<div style="position:absolute;top:250px;width:100%;text-align:center;z-index:4">
+      <div style="font-size:22px;letter-spacing:0.26em;color:#4FE3FF;font-weight:900;margin-bottom:8px">APPLICANT: ₹85K · SCORE 760</div>
+      <div class="slam" style="font-size:66px">YES / NO <span style="color:#FFD257">LOGIC</span></div>
+    </div>` + treeHTML({showRoot:clamp(u*4), showL1:clamp((u-0.22)*3), showL2:clamp((u-0.55)*3), activePath:0});
+  });
+
+  add('t_trace', lp(d2a, d2b, 0.38), d2b, 'STEP 02 · LIVE DECISION', true, lp(d2a, d2b, 0.72), (u, t) => {
+    drawBg(t, 'rgba(56,229,157,0.22)');
+    let dot = [540, 500], ap = 0;
+    if (u < 0.36) {
+      const p = easeInOut(u / 0.36); dot = [lerp(540, 760, p), lerp(500, 820, p)]; ap = p > 0.7 ? 1 : 0;
+    } else if (u < 0.70) {
+      const p = easeInOut((u - 0.36) / 0.34); dot = [lerp(760, 875, p), lerp(820, 1140, p)]; ap = p > 0.7 ? 2 : 1;
+    } else {
+      dot = [875, 1140]; ap = 2;
+    }
+    const st = lerp(2.1, 1.0, easeExpo(clamp((u - 0.66) * 4.5)));
+    ui.innerHTML = `<div style="position:absolute;top:250px;width:100%;text-align:center;z-index:4">
+      <div class="slam" style="font-size:66px">FOLLOW THE <span style="color:#38E59D">PATH</span></div>
+    </div>` + treeHTML({showRoot:1, showL1:1, showL2:1, activePath:ap, pulseDot:dot, showStamp:u>=0.66, stampScale:st});
+  });
+
+  // ── SCENE 3: GINI IMPURITY (CHAOS 0.50 → PURE 0.00!) ──
+  const d3a = s.d3_gini.start, d3b = s.d3_gini.end;
+  const gMid = lp(d3a, d3b, 0.52);
+
+  add('g_chaos', d3a, gMid, 'STEP 03 · BEST SPLIT', true, null, (u, t) => {
+    drawBg(t, 'rgba(255,89,94,0.18)');
+    // 50/50 mixed bucket of 16 dots (8 red, 8 blue)
+    let dots = '';
+    for (let i = 0; i < 16; i++) {
+      const col = (i + Math.floor(i/4)) % 2 === 0 ? RED : BLUE;
+      const dx = 350 + (i % 4) * 126 + Math.sin(t*3 + i)*6;
+      const dy = 700 + Math.floor(i / 4) * 110 + Math.cos(t*2.7 + i)*5;
+      dots += `<div style="position:absolute;left:${dx}px;top:${dy}px;width:54px;height:54px;border-radius:50%;background:${col};border:3px solid #FFF;box-shadow:0 0 24px ${col}99;transform:translate(-50%,-50%)"></div>`;
+    }
+    ui.innerHTML = `<div style="position:absolute;top:240px;width:100%;text-align:center">
+      <div style="font-size:22px;letter-spacing:0.28em;color:#FF595E;font-weight:900;margin-bottom:8px">50% RED · 50% BLUE (MAX CHAOS)</div>
+      <div class="slam" style="font-size:94px;color:#FFFFFF">GINI = <span style="color:#FF595E">0.50</span></div>
+    </div>
+    <div style="position:absolute;left:220px;top:600px;width:640px;height:520px;border:3px solid rgba(255,89,94,0.55);border-radius:28px;background:rgba(16,8,12,0.58)"></div>
+    ${dots}
+    <div style="position:absolute;top:1185px;width:100%;text-align:center"><div class="stamp" style="font-size:50px">TERRIBLE SPLIT</div></div>`;
+  });
+
+  add('g_pure', gMid, d3b, 'PERFECT PURITY', true, gMid + 0.05, (u, t) => {
+    drawBg(t, 'rgba(56,229,157,0.24)');
+    let dots = '';
+    for (let i = 0; i < 8; i++) {
+      const rx = 180 + (i % 2) * 120, ry = 720 + Math.floor(i / 2) * 100;
+      const bx = 780 + (i % 2) * 120, by = 720 + Math.floor(i / 2) * 100;
+      dots += `<div style="position:absolute;left:${rx}px;top:${ry}px;width:52px;height:52px;border-radius:50%;background:${RED};border:3px solid #FFF;box-shadow:0 0 22px ${RED}99;transform:translate(-50%,-50%)"></div>`;
+      dots += `<div style="position:absolute;left:${bx}px;top:${by}px;width:52px;height:52px;border-radius:50%;background:${BLUE};border:3px solid #FFF;box-shadow:0 0 22px ${BLUE}99;transform:translate(-50%,-50%)"></div>`;
+    }
+    const pop = springPop(u * 2.2);
+    ui.innerHTML = `<div style="position:absolute;top:240px;width:100%;text-align:center;transform:scale(${pop.toFixed(3)})">
+      <div style="font-size:22px;letter-spacing:0.28em;color:#38E59D;font-weight:900;margin-bottom:8px">100% PURE GROUPS</div>
+      <div class="slam" style="font-size:94px;color:#FFFFFF">GINI = <span style="color:#38E59D">0.00</span></div>
+    </div>
+    <div style="position:absolute;left:95px;top:630px;width:290px;height:480px;border:3px solid ${RED};border-radius:24px;background:rgba(28,8,10,0.55)"></div>
+    <div style="position:absolute;right:95px;top:630px;width:290px;height:480px;border:3px solid ${BLUE};border-radius:24px;background:rgba(6,22,32,0.55)"></div>
+    ${dots}
+    <div style="position:absolute;top:1185px;width:100%;text-align:center"><div class="stamp green" style="font-size:50px">PERFECT SPLIT!</div></div>`;
+  });
+
+  // ── SCENE 4: OVERFITTING TRAP → PRUNING FIX ──
+  const d4a = s.d4_overfit.start, d4b = s.d4_overfit.end;
+  const oMid = lp(d4a, d4b, 0.56);
+
+  add('o_trap', d4a, oMid, 'THE DEADLY TRAP', true, lp(d4a, d4b, 0.34), (u, t) => {
+    drawBg(t, 'rgba(255,89,94,0.24)');
+    const testAcc = Math.round(lerp(92, 58, easeOut(clamp((u - 0.15) * 2.0))));
+    const st = lerp(2.1, 1.0, easeExpo(clamp((u - 0.32) * 3.5)));
+    ui.innerHTML = `<div style="position:absolute;top:240px;width:100%;text-align:center;z-index:4">
+      <div class="slam" style="font-size:70px">GROWS <span style="color:#FF595E">TOO DEEP</span></div>
+      <div style="display:flex;justify-content:center;gap:48px;margin-top:20px;font-size:28px;font-weight:900">
+        <span style="color:${GREEN}">TRAIN: 100%</span>
+        <span style="color:${RED}">TEST: ${testAcc}% ↓</span>
+      </div>
+    </div>` + overfitTreeSVG(0)
+      + (u > 0.32 ? `<div style="position:absolute;top:1255px;width:100%;text-align:center;z-index:5"><div class="stamp" style="font-size:60px;transform:scale(${st.toFixed(3)}) rotate(-4deg)">OVERFITTING!</div></div>` : '');
+  });
+
+  add('o_prune', oMid, d4b, 'THE FIX · PRUNING', true, oMid + 0.08, (u, t) => {
+    drawBg(t, 'rgba(56,229,157,0.22)');
+    const cut = clamp(u * 1.45);
+    const st = lerp(2.0, 1.0, easeExpo(clamp((u - 0.25) * 3.5)));
+    ui.innerHTML = `<div style="position:absolute;top:240px;width:100%;text-align:center;z-index:4">
+      <div class="slam" style="font-size:72px">SLICE THE <span style="color:#38E59D">NOISE</span></div>
+      <div style="font-size:26px;color:rgba(255,255,255,0.82);font-weight:800;margin-top:10px">LIMIT DEPTH · TRIM LEAVES</div>
+    </div>` + overfitTreeSVG(cut)
+      + `<div style="position:absolute;top:1255px;width:100%;text-align:center;z-index:5"><div class="stamp green" style="font-size:62px;transform:scale(${st.toFixed(3)})">PRUNED ✓</div></div>`;
+  });
+
+  // ── SCENE 5: REAL WORLD + RANDOM FOREST TEASE + CTA ──
+  const d5a = s.d5_outro.start, d5b = s.d5_outro.end;
+  const r1 = lp(d5a, d5b, 0.56);
+
+  add('r_uses', d5a, r1, 'USED EVERYWHERE', true, null, (u, t) => {
+    drawBg(t, 'rgba(79,227,255,0.18)');
+    const items = [
+      ['LOAN & CREDIT SCORING', 'Auditable yes/no banking rules', GREEN, clamp((u-0.04)*5)],
+      ['MEDICAL DIAGNOSIS', 'Fast symptom triage trees', BLUE, clamp((u-0.22)*5)],
+      ['100 TREES = RANDOM FOREST', 'Stronger, way less overfitting', GOLD, clamp((u-0.44)*5)],
+    ];
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:170px;gap:28px">
+      <div class="slam" style="font-size:66px;margin-bottom:12px;text-align:center">REAL-WORLD <span style="color:#FFD257">POWER</span></div>
+      ${items.map(([ttl,sb,col,op]) => `
+        <div style="width:840px;padding:30px 36px;background:rgba(10,16,26,0.9);border-left:8px solid ${col};border-top:1px solid rgba(255,255,255,0.12);border-right:1px solid rgba(255,255,255,0.12);border-bottom:1px solid rgba(255,255,255,0.12);opacity:${op.toFixed(3)};transform:translateX(${Math.round((1-op)*-40)}px)">
+          <div class="slam" style="font-size:35px;color:${col}">${ttl}</div>
+          <div style="font-size:24px;color:rgba(255,255,255,0.82);margin-top:6px;font-weight:600">${sb}</div>
+        </div>`).join('')}
+    </div>`;
+  });
+
+  add('cta', r1, d5b, '', true, r1 + 0.04, (u, t) => {
+    drawBg(t, 'rgba(255,210,87,0.22)');
+    const pop = springPop(u * 2.1);
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:130px;gap:26px;text-align:center;transform:scale(${pop.toFixed(3)})">
+      <div style="font-size:22px;letter-spacing:0.32em;color:#38E59D;font-weight:900">NEXT UP: RANDOM FOREST</div>
+      <div class="slam" style="font-size:84px;line-height:0.98">FOLLOW<br><span style="color:#FFD257">AI WITH<br>SANKET</span></div>
+      <div class="stamp gold" style="font-size:38px;margin-top:8px">AI IN 60 SECONDS</div>
+      <div style="font-size:22px;color:rgba(255,255,255,0.7);font-weight:700;margin-top:10px">SAVE THIS FOR INTERVIEWS</div>
+    </div>`;
+  });
+
+  return beats;
+}
+
+let BEATS = null, CAPS = null;
+
+window.renderAt = function(t) {
+  const tl = window.TIMELINE;
+  if (!tl) return;
+  if (!BEATS) { BEATS = buildBeats(tl); CAPS = tl.scenes.flatMap(s => s.caps); }
+  pbar.style.width = `${clamp(t / tl.total_duration) * 100}%`;
+
+  let idx = BEATS.findIndex(b => t >= b.t0 && t < b.t1);
+  if (idx === -1) idx = BEATS.length - 1;
+  const cur = BEATS[idx];
+  const u = clamp((t - cur.t0) / Math.max(0.01, cur.t1 - cur.t0));
+  const dt = t - cur.t0;
+  cur.fn(u, t);
+
+  flash.style.opacity = (cur.flashAt && dt < 0.20 ? (1 - dt / 0.20) * 0.45 : 0).toFixed(3);
+  let sx = 0, sy = 0, sc = 1;
+  for (const b of BEATS) {
+    if (b.shakeAt != null && t >= b.shakeAt && t < b.shakeAt + 0.24) {
+      const p = (t - b.shakeAt) / 0.24; const amp = (1 - p) * 15;
+      sx = Math.sin(t * 98) * amp; sy = Math.cos(t * 116) * amp * 0.7; sc = 1 + (1 - p) * 0.028;
+    }
+  }
+  cam.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+
+  if (cur.badge) {
+    badge.style.opacity = '1'; br.style.opacity = '1'; btxt.textContent = cur.badge;
+    bdot.style.opacity = (0.45 + 0.55 * Math.abs(Math.sin(t * 4.2))).toFixed(2);
+  } else {
+    badge.style.opacity = '0'; br.style.opacity = '0';
+  }
+
+  const c = CAPS.find(x => t >= x.start - 0.02 && t <= x.end + 0.04);
+  if (c && cur.id !== 'cta') {
+    capEl.innerHTML = c.text.replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>');
+    capEl.style.opacity = '1';
+    capEl.style.transform = `translateX(-50%) scale(${lerp(0.84, 1.0, springPop(clamp((t - c.start)/0.14))).toFixed(3)})`;
+  } else {
+    capEl.style.opacity = '0';
+  }
+};
+</script>
+</body>
+</html>

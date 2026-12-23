@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, initial-scale=1.0" />
+<title>AI WITH SANKET — What is LangGraph?</title>
+<style>
+  :root {
+    --bg-black: #070B14;
+    --bg-navy: #101B32;
+    --blue: #287BFF;
+    --cyan: #35D8FF;
+    --white: #FFFFFF;
+    --red: #FF4D6A;
+    --amber: #FFB020;
+    --green: #22E5A8;
+    --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Consolas", "Cascadia Code", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: var(--bg-black);
+    color: var(--white);
+    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+  }
+  #viewport {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: var(--bg-black);
+  }
+  /* Camera wrapper for subtle drift + impact shake */
+  #camera {
+    position: absolute;
+    inset: 0;
+    transform-origin: center center;
+    will-change: transform;
+  }
+  /* Persistent studio background */
+  #bg-studio {
+    position: absolute;
+    inset: -40px;
+    width: 1160px;
+    height: 2000px;
+    object-fit: cover;
+    opacity: 0.44;
+    filter: saturate(1.15) contrast(1.08) brightness(0.76);
+    transform-origin: center center;
+  }
+  #bg-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 34%, rgba(40,123,255,0.20) 0%, rgba(16,27,50,0.48) 46%, rgba(7,11,20,0.92) 86%),
+      linear-gradient(180deg, rgba(7,11,20,0.72) 0%, rgba(7,11,20,0.18) 28%, rgba(7,11,20,0.42) 68%, rgba(7,11,20,0.94) 100%);
+  }
+  #tech-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(53,216,255,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(53,216,255,0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(circle at 50% 44%, rgba(0,0,0,0.9) 0%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle at 50% 44%, rgba(0,0,0,0.9) 0%, transparent 72%);
+    opacity: 0.7;
+  }
+  #light-beam {
+    position: absolute;
+    width: 680px;
+    height: 2200px;
+    top: -140px;
+    left: 200px;
+    background: linear-gradient(90deg, transparent 0%, rgba(53,216,255,0.08) 50%, transparent 100%);
+    transform: rotate(22deg);
+    pointer-events: none;
+  }
+  #particles-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    pointer-events: none;
+  }
+  /* Subtle film grain overlay */
+  #grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: radial-gradient(rgba(255,255,255,0.7) 1px, transparent 0);
+    background-size: 3px 3px;
+    mix-blend-mode: screen;
+  }
+  /* Progress bar */
+  #progress-track {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    z-index: 60;
+  }
+  #progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--cyan));
+    box-shadow: 0 0 18px rgba(53,216,255,0.9);
+  }
+  /* Persistent Top Brand Bar */
+  #top-bar {
+    position: absolute;
+    top: 56px;
+    left: 56px;
+    right: 56px;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+  }
+  .brand-chip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 22px 10px 12px;
+    border-radius: 999px;
+    background: rgba(10,18,36,0.74);
+    border: 1.5px solid rgba(53,216,255,0.36);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4), inset 0 0 20px rgba(40,123,255,0.12);
+  }
+  .brand-logo-svg { width: 42px; height: 42px; display: block; }
+  .brand-text {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 2.2px;
+    color: var(--white);
+  }
+  .brand-text span { color: var(--cyan); }
+  .eq-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 22px;
+    margin-left: 4px;
+  }
+  .eq-bar {
+    width: 4px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--cyan), var(--blue));
+    height: 6px;
+  }
+  #act-pill {
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: rgba(40,123,255,0.18);
+    border: 1.5px solid rgba(53,216,255,0.45);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    box-shadow: 0 0 24px rgba(40,123,255,0.25);
+  }
+
+  /* Stage container for all 9 animated scenes */
+  #stage {
+    position: absolute;
+    left: 0;
+    top: 148px;
+    width: 1080px;
+    height: 1240px;
+    z-index: 20;
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: visible;
+  }
+  .scene.active { display: block; }
+
+  /* Reusable typography & glass cards */
+  .headline-box {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    top: 24px;
+    text-align: center;
+  }
+  .kicker {
+    display: inline-block;
+    padding: 7px 20px;
+    border-radius: 999px;
+    background: rgba(40,123,255,0.20);
+    border: 1.5px solid rgba(53,216,255,0.50);
+    color: var(--cyan);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .headline {
+    font-size: 76px;
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -0.5px;
+    text-transform: uppercase;
+    text-shadow: 0 8px 34px rgba(7,11,20,0.85), 0 0 42px rgba(40,123,255,0.35);
+  }
+  .headline .accent {
+    color: var(--cyan);
+    text-shadow: 0 0 34px rgba(53,216,255,0.65);
+  }
+  .headline .danger {
+    color: var(--red);
+    text-shadow: 0 0 34px rgba(255,77,106,0.65);
+  }
+  .subhead {
+    margin-top: 14px;
+    font-size: 30px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.82);
+    letter-spacing: 0.4px;
+  }
+
+  .glass {
+    background: linear-gradient(155deg, rgba(16,27,50,0.90) 0%, rgba(7,11,20,0.92) 100%);
+    border: 2px solid rgba(53,216,255,0.38);
+    border-radius: 28px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+
+  /* Character Portrait Card (flawless framing, zero jagged cutout!) */
+  .char-card {
+    position: absolute;
+    border-radius: 36px;
+    overflow: hidden;
+    background: #0B1222;
+    border: 3px solid rgba(53,216,255,0.65);
+    box-shadow: 0 26px 65px rgba(0,0,0,0.65), 0 0 48px rgba(40,123,255,0.38);
+  }
+  .char-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 14%;
+    display: block;
+  }
+  .char-card .char-fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 62%, rgba(7,11,20,0.82) 100%);
+    pointer-events: none;
+  }
+  .char-label {
+    position: absolute;
+    left: 20px;
+    bottom: 16px;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background: rgba(7,11,20,0.84);
+    border: 1.5px solid rgba(53,216,255,0.6);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: var(--cyan);
+  }
+  /* Bolt Floating Sprite */
+  .bolt-wrap {
+    position: absolute;
+    transform-origin: center center;
+    pointer-events: none;
+  }
+  .bolt-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 0 28px rgba(53,216,255,0.48)) drop-shadow(0 22px 26px rgba(0,0,0,0.55));
+  }
+  .thruster-glow {
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    width: 110px;
+    height: 46px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(53,216,255,0.95) 0%, rgba(40,123,255,0.55) 45%, transparent 78%);
+    filter: blur(8px);
+    pointer-events: none;
+  }
+  .bolt-bubble {
+    position: absolute;
+    padding: 12px 22px;
+    border-radius: 22px;
+    background: rgba(16,27,50,0.95);
+    border: 2px solid var(--cyan);
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--white);
+    white-space: nowrap;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45), 0 0 22px rgba(53,216,255,0.32);
+  }
+
+  /* Flash / Impact ring overlay */
+  #flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 60% 42%, rgba(255,77,106,0.55), transparent 65%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+  #shockwave-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 46%, rgba(53,216,255,0.55), transparent 60%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  /* Instagram-safe Subtitle Band (y=1410..1620, well above bottom 300px UI!) */
+  #subtitle-zone {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    top: 1416px;
+    height: 204px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 55;
+    pointer-events: none;
+  }
+  #subtitle-box {
+    max-width: 970px;
+    padding: 20px 30px;
+    border-radius: 26px;
+    background: rgba(7,11,20,0.90);
+    border: 1.5px solid rgba(53,216,255,0.34);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.65);
+    text-align: center;
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: 0.2px;
+    color: var(--white);
+    text-wrap: balance;
+    transition: none;
+  }
+  #subtitle-box .kw {
+    color: var(--cyan);
+    background: rgba(40,123,255,0.24);
+    border: 1.5px solid rgba(53,216,255,0.50);
+    padding: 1px 12px;
+    border-radius: 12px;
+    text-shadow: 0 0 18px rgba(53,216,255,0.6);
+    display: inline-block;
+    line-height: 1.15;
+  }
+  /* Bottom subtle safe-area branding */
+  #bottom-mark {
+    position: absolute;
+    bottom: 84px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 3.4px;
+    color: rgba(255,255,255,0.34);
+    z-index: 45;
+  }
+
+  /* ---- SCENE-SPECIFIC STYLING ---- */
+  .crash-wall {
+    position: absolute;
+    right: 46px;
+    top: 378px;
+    width: 380px;
+    padding: 28px 22px;
+    border-radius: 28px;
+    background: linear-gradient(155deg, rgba(60,12,26,0.95), rgba(20,8,16,0.96));
+    border: 3px solid var(--red);
+    box-shadow: 0 0 60px rgba(255,77,106,0.55), 0 24px 50px rgba(0,0,0,0.65);
+    text-align: center;
+    transform-origin: center center;
+  }
+  .crash-wall .price {
+    font-size: 74px;
+    font-weight: 900;
+    color: var(--red);
+    text-shadow: 0 0 28px rgba(255,77,106,0.75);
+    line-height: 1.05;
+  }
+  .crash-wall .lbl {
+    margin-top: 10px;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    color: #FFD0D8;
+  }
+  .budget-tag {
+    display: inline-block;
+    padding: 12px 28px;
+    border-radius: 999px;
+    background: rgba(34,229,168,0.16);
+    border: 2px solid var(--green);
+    color: var(--green);
+    font-size: 32px;
+    font-weight: 800;
+    box-shadow: 0 0 30px rgba(34,229,168,0.28);
+  }
+  .chain-node {
+    position: absolute;
+    width: 580px;
+    left: 250px;
+    height: 118px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 0 30px;
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+  }
+  .chain-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    background: rgba(40,123,255,0.22);
+    border: 2px solid var(--cyan);
+    color: var(--cyan);
+    flex-shrink: 0;
+  }
+  .ban-pill {
+    position: absolute;
+    padding: 14px 28px;
+    border-radius: 999px;
+    background: rgba(58,12,26,0.92);
+    border: 2px solid var(--red);
+    color: #FFD4DC;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    box-shadow: 0 12px 32px rgba(255,77,106,0.32);
+  }
+  .json-row {
+    font-family: var(--font-mono);
+    font-size: 33px;
+    line-height: 1.65;
+    padding: 6px 18px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .json-key { color: var(--cyan); }
+  .json-str { color: #7CFFB2; }
+  .json-num { color: #FFD166; }
+  .json-row.highlight {
+    background: rgba(40,123,255,0.28);
+    box-shadow: inset 3px 0 0 var(--cyan);
+  }
+  .spec-node {
+    position: absolute;
+    width: 400px;
+    padding: 26px 26px 24px;
+    border-radius: 28px;
+    text-align: left;
+  }
+  .spec-num {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--cyan);
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(53,216,255,0.16);
+    border: 1.5px solid rgba(53,216,255,0.45);
+    margin-bottom: 10px;
+  }
+  .spec-title {
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--white);
+    margin-bottom: 6px;
+  }
+  .spec-desc {
+    font-size: 24px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.74);
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="camera">
+    <img id="bg-studio" src="../assets/images/bg_studio.jpg" alt="" />
+    <div id="bg-vignette"></div>
+    <div id="tech-grid"></div>
+    <div id="light-beam"></div>
+    <canvas id="particles-canvas" width="1080" height="1920"></canvas>
+
+    <!-- STAGE -->
+    <div id="stage">
+
+      <!-- ============ SCENE 1: HOOK ============ -->
+      <div class="scene" id="scene-s1_hook">
+        <div class="headline-box" id="s1-head">
+          <div class="kicker">REAL AI AGENT STORY</div>
+          <div class="headline" id="s1-title">GOA TRIP <span class="accent">AI AGENT</span></div>
+          <div class="subhead" id="s1-sub"><span class="budget-tag">TARGET BUDGET: ₹10,000</span></div>
+        </div>
+
+        <!-- Arjun Portrait (crossfades from happy to shocked!) -->
+        <div class="char-card" id="s1-arjun-card" style="left:58px; top:455px; width:435px; height:580px;">
+          <img id="s1-arjun-happy" src="../assets/images/char_arjun.jpg" alt="Arjun" />
+          <img id="s1-arjun-shock" src="../assets/images/char_arjun_shock.jpg" alt="Arjun shocked" style="position:absolute; inset:0; opacity:0;" />
+          <div class="char-fade"></div>
+          <div class="char-label" id="s1-arjun-lbl">ARJUN • DEV</div>
+        </div>
+
+        <!-- Bolt -->
+        <div class="bolt-wrap" id="s1-bolt" style="left:540px; top:425px; width:360px;">
+          <div class="thruster-glow"></div>
+          <img src="../assets/images/char_bolt_clean.png" alt="Bolt" />
+          <!-- Dizzy stars SVG shown after crash -->
+          <svg id="s1-dizzy" viewBox="0 0 260 90" style="position:absolute; top:-48px; left:50%; width:260px; transform:translateX(-50%); opacity:0; overflow:visible;">
+            <ellipse cx="130" cy="48" rx="108" ry="26" fill="none" stroke="rgba(53,216,255,0.6)" stroke-width="4" stroke-dasharray="16 14"/>
+            <g id="s1-star1" transform="translate(26,42)">
+              <polygon points="0,-18 5,-5 18,-5 8,4 12,17 0,9 -12,17 -8,4 -18,-5 -5,-5" fill="#FFB020"/>
+            </g>
+            <g id="s1-star2" transform="translate(232,48)">
+              <polygon points="0,-15 4,-4 15,-4 6,3 9,14 0,7 -9,14 -6,3 -15,-4 -4,-4" fill="#35D8FF"/>
+            </g>
+            <g id="s1-star3" transform="translate(132,20)">
+              <polygon points="0,-14 4,-4 14,-4 6,3 9,13 0,7 -9,13 -6,3 -14,-4 -4,-4" fill="#FF4D6A"/>
+            </g>
+          </svg>
+          <div class="bolt-bubble" id="s1-bolt-msg" style="top:-26px; left:-36px; opacity:0;">Booking Goa... ✈️</div>
+        </div>
+
+        <!-- Crash Wall -->
+        <div class="crash-wall" id="s1-wall" style="opacity:0;">
+          <div style="font-size:58px; margin-bottom:6px;">🚨</div>
+          <div class="price">₹45,000</div>
+          <div class="lbl">BUDGET EXCEEDED!</div>
+          <div style="margin-top:16px; font-family:var(--font-mono); font-size:22px; color:#FF99AA;">+350% OVER LIMIT • CRASH</div>
+        </div>
+
+        <!-- Comic speed lines -->
+        <svg id="s1-speedlines" viewBox="0 0 1080 1240" style="position:absolute; inset:0; opacity:0; pointer-events:none;">
+          <line x1="120" y1="540" x2="540" y2="540" stroke="#35D8FF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+          <line x1="60" y1="620" x2="490" y2="620" stroke="#287BFF" stroke-width="10" stroke-linecap="round" opacity="0.7"/>
+          <line x1="180" y1="700" x2="560" y2="700" stroke="#35D8FF" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+        </svg>
+
+        <!-- Bottom punchy stat strip -->
+        <div class="glass" id="s1-strip" style="position:absolute; left:58px; right:58px; top:1085px; padding:22px 32px; display:flex; align-items:center; justify-content:space-between; opacity:0;">
+          <div style="font-size:30px; font-weight:800; color:#fff;">🤖 BOLT: <span style="color:var(--red);">"Flight + 5-Star Booked!"</span></div>
+          <div style="font-size:28px; font-weight:900; color:var(--red);">4.5× OVER</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 2: PROBLEM (LINEAR CHAIN) ============ -->
+      <div class="scene" id="scene-s2_problem">
+        <div class="headline-box">
+          <div class="kicker">WHY DID IT FAIL?</div>
+          <div class="headline">LINEAR <span class="danger">CHAIN</span></div>
+          <div class="subhead">One-way track — goes straight, never loops back!</div>
+        </div>
+
+        <svg id="s2-svg" viewBox="0 0 1080 1240" style="position:absolute; inset:0; pointer-events:none;">
+          <defs>
+            <linearGradient id="railGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#35D8FF"/>
+              <stop offset="70%" stop-color="#287BFF"/>
+              <stop offset="100%" stop-color="#FF4D6A"/>
+            </linearGradient>
+          </defs>
+          <!-- Glowing one-way arrows -->
+          <path d="M540 438 L540 520" stroke="#35D8FF" stroke-width="8" stroke-linecap="round"/>
+          <polygon points="524,514 556,514 540,540" fill="#35D8FF"/>
+          <path d="M540 658 L540 740" stroke="#287BFF" stroke-width="8" stroke-linecap="round"/>
+          <polygon points="524,734 556,734 540,760" fill="#287BFF"/>
+          <path d="M540 878 L540 960" stroke="#FF4D6A" stroke-width="8" stroke-linecap="round"/>
+          <polygon points="524,954 556,954 540,980" fill="#FF4D6A"/>
+        </svg>
+
+        <div class="glass chain-node" id="s2-n1" style="top:320px;">
+          <div class="chain-icon">01</div>
+          <div>
+            <div>USER PROMPT</div>
+            <div style="font-size:21px; color:rgba(255,255,255,0.65); font-weight:600;">"Book Goa under ₹10k"</div>
+          </div>
+        </div>
+        <div class="glass chain-node" id="s2-n2" style="top:540px;">
+          <div class="chain-icon">02</div>
+          <div>
+            <div>LLM THINKS</div>
+            <div style="font-size:21px; color:rgba(255,255,255,0.65); font-weight:600;">Picks first hotel blindly</div>
+          </div>
+        </div>
+        <div class="glass chain-node" id="s2-n3" style="top:760px;">
+          <div class="chain-icon" style="border-color:var(--amber); color:var(--amber); background:rgba(255,176,32,0.16);">03</div>
+          <div>
+            <div>BOOK ACTION</div>
+            <div style="font-size:21px; color:rgba(255,255,255,0.65); font-weight:600;">Spends ₹45,000 straight</div>
+          </div>
+        </div>
+        <div class="glass chain-node" id="s2-n4" style="top:980px; border-color:var(--red); background:linear-gradient(155deg,rgba(65,14,28,0.94),rgba(14,8,18,0.95));">
+          <div class="chain-icon" style="border-color:var(--red); color:var(--red); background:rgba(255,77,106,0.2);">✕</div>
+          <div>
+            <div style="color:var(--red);">CRASH / NO FIX!</div>
+            <div style="font-size:21px; color:#FFB3C1; font-weight:600;">Cannot loop back or undo</div>
+          </div>
+        </div>
+
+        <!-- Mini Bolt riding track -->
+        <div class="bolt-wrap" id="s2-bolt" style="left:82px; top:305px; width:150px;">
+          <div class="thruster-glow" style="width:65px; height:26px;"></div>
+          <img src="../assets/images/char_bolt_clean.png" alt="Bolt" />
+        </div>
+
+        <!-- Floating Red Constraint Pills -->
+        <div class="ban-pill" id="s2-b1" style="right:44px; top:482px; transform:rotate(5deg); opacity:0;">✕ NO U-TURN</div>
+        <div class="ban-pill" id="s2-b2" style="right:44px; top:702px; transform:rotate(-4deg); opacity:0;">✕ NO MEMORY</div>
+        <div class="ban-pill" id="s2-b3" style="right:44px; top:922px; transform:rotate(4deg); opacity:0;">✕ NO RETRY</div>
+      </div>
+
+      <!-- ============ SCENE 3: ENTER LANGGRAPH ============ -->
+      <div class="scene" id="scene-s3_langgraph_intro">
+        <div class="headline-box" id="s3-head">
+          <div class="kicker">THE GAME CHANGER</div>
+          <div class="headline" style="font-size:102px; letter-spacing:2px;">LANG<span class="accent">GRAPH</span></div>
+          <div class="subhead">By <strong style="color:var(--cyan);">LangChain</strong> • Open-Source Framework</div>
+        </div>
+
+        <!-- Huge glowing 3D-style Node Graph SVG -->
+        <svg id="s3-graph" viewBox="0 0 1080 860" style="position:absolute; left:0; top:320px; width:1080px; height:860px; overflow:visible;">
+          <defs>
+            <filter id="glowC" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="8" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Outer orbital rings -->
+          <circle cx="540" cy="410" r="320" fill="none" stroke="rgba(40,123,255,0.22)" stroke-width="2" stroke-dasharray="10 14"/>
+          <circle cx="540" cy="410" r="245" fill="none" stroke="rgba(53,216,255,0.20)" stroke-width="2"/>
+          <!-- Edges -->
+          <g filter="url(#glowC)" fill="none" stroke-linecap="round">
+            <path id="s3-e1" d="M230 220 Q380 120 540 160" stroke="#35D8FF" stroke-width="6"/>
+            <path id="s3-e2" d="M540 160 Q720 130 850 260" stroke="#287BFF" stroke-width="6"/>
+            <path id="s3-e3" d="M850 260 Q920 450 770 610" stroke="#35D8FF" stroke-width="6"/>
+            <path id="s3-e4" d="M770 610 Q540 720 300 600" stroke="#287BFF" stroke-width="6"/>
+            <path id="s3-e5" d="M300 600 Q140 440 230 220" stroke="#35D8FF" stroke-width="6" stroke-dasharray="14 10"/>
+            <!-- Cross spokes to hub -->
+            <path d="M540 410 L230 220" stroke="rgba(53,216,255,0.45)" stroke-width="3.5"/>
+            <path d="M540 410 L540 160" stroke="rgba(53,216,255,0.45)" stroke-width="3.5"/>
+            <path d="M540 410 L850 260" stroke="rgba(53,216,255,0.45)" stroke-width="3.5"/>
+            <path d="M540 410 L770 610" stroke="rgba(53,216,255,0.45)" stroke-width="3.5"/>
+            <path d="M540 410 L300 600" stroke="rgba(53,216,255,0.45)" stroke-width="3.5"/>
+          </g>
+          <!-- Animated traveling packets -->
+          <circle id="s3-pkt1" r="11" fill="#FFFFFF" filter="url(#glowC)"/>
+          <circle id="s3-pkt2" r="11" fill="#35D8FF" filter="url(#glowC)"/>
+          <circle id="s3-pkt3" r="9" fill="#287BFF" filter="url(#glowC)"/>
+
+          <!-- Satellite nodes -->
+          <g class="s3-node" transform="translate(230,220)">
+            <circle r="54" fill="#101B32" stroke="#35D8FF" stroke-width="4" filter="url(#glowC)"/>
+            <text y="-6" text-anchor="middle" fill="#35D8FF" font-size="22" font-weight="800">INPUT</text>
+            <text y="22" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">Goal</text>
+          </g>
+          <g class="s3-node" transform="translate(540,160)">
+            <circle r="58" fill="#101B32" stroke="#287BFF" stroke-width="4" filter="url(#glowC)"/>
+            <text y="-6" text-anchor="middle" fill="#35D8FF" font-size="22" font-weight="800">STATE</text>
+            <text y="22" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">Memory</text>
+          </g>
+          <g class="s3-node" transform="translate(850,260)">
+            <circle r="54" fill="#101B32" stroke="#35D8FF" stroke-width="4" filter="url(#glowC)"/>
+            <text y="-6" text-anchor="middle" fill="#35D8FF" font-size="22" font-weight="800">NODES</text>
+            <text y="22" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">Workers</text>
+          </g>
+          <g class="s3-node" transform="translate(770,610)">
+            <circle r="56" fill="#101B32" stroke="#287BFF" stroke-width="4" filter="url(#glowC)"/>
+            <text y="-6" text-anchor="middle" fill="#35D8FF" font-size="20" font-weight="800">CHECK</text>
+            <text y="22" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">If / Else</text>
+          </g>
+          <g class="s3-node" transform="translate(300,600)">
+            <circle r="56" fill="#101B32" stroke="#35D8FF" stroke-width="4" filter="url(#glowC)"/>
+            <text y="-6" text-anchor="middle" fill="#35D8FF" font-size="20" font-weight="800">LOOP</text>
+            <text y="22" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">Retry</text>
+          </g>
+        </svg>
+
+        <!-- Happy Bolt at center hub -->
+        <div class="bolt-wrap" id="s3-bolt" style="left:415px; top:590px; width:250px;">
+          <div class="thruster-glow" style="width:92px; height:36px;"></div>
+          <img src="../assets/images/char_bolt_clean.png" alt="Bolt" />
+        </div>
+
+        <!-- Bottom feature pills -->
+        <div style="position:absolute; left:56px; right:56px; top:1100px; display:flex; justify-content:center; gap:18px;">
+          <div class="glass" style="padding:16px 28px; border-radius:999px; font-size:26px; font-weight:800; color:var(--cyan);">✦ STATEFUL</div>
+          <div class="glass" style="padding:16px 28px; border-radius:999px; font-size:26px; font-weight:800; color:#fff;">↻ CYCLIC LOOPS</div>
+          <div class="glass" style="padding:16px 28px; border-radius:999px; font-size:26px; font-weight:800; color:var(--green);">✓ SAFE</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 4: STATE ============ -->
+      <div class="scene" id="scene-s4_state">
+        <div class="headline-box">
+          <div class="kicker">SUPERPOWER #1</div>
+          <div class="headline">SHARED <span class="accent">STATE</span></div>
+          <div class="subhead">A shared whiteboard — every step stays in sync!</div>
+        </div>
+
+        <!-- Tilted Glass State Tablet -->
+        <div class="glass" id="s4-tablet" style="position:absolute; left:72px; right:72px; top:325px; padding:34px 36px 40px; border-color:rgba(53,216,255,0.68); box-shadow:0 30px 80px rgba(0,0,0,0.65), 0 0 55px rgba(40,123,255,0.28);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; padding-bottom:16px; border-bottom:1.5px solid rgba(53,216,255,0.22);">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:14px;height:14px;border-radius:50%;background:#FF5F56;display:inline-block;"></span>
+              <span style="width:14px;height:14px;border-radius:50%;background:#FFBD2E;display:inline-block;"></span>
+              <span style="width:14px;height:14px;border-radius:50%;background:#27C93F;display:inline-block;"></span>
+              <span style="font-family:var(--font-mono); font-size:24px; color:rgba(255,255,255,0.75); margin-left:12px;">trip_state.py</span>
+            </div>
+            <div style="font-family:var(--font-mono); font-size:20px; font-weight:800; color:var(--green); padding:4px 14px; border-radius:999px; background:rgba(34,229,168,0.14); border:1px solid var(--green);">● LIVE SYNC</div>
+          </div>
+
+          <div class="json-row" style="color:rgba(255,255,255,0.6); font-size:30px;">class <span style="color:var(--cyan);font-weight:800;">TripState</span>(TypedDict):</div>
+          <div class="json-row" id="s4-r1"><span class="json-key">  "city"</span>: <span class="json-str">"Goa"</span>,</div>
+          <div class="json-row" id="s4-r2"><span class="json-key">  "budget"</span>: <span class="json-num">10000</span>,</div>
+          <div class="json-row" id="s4-r3"><span class="json-key">  "hotel_cost"</span>: <span class="json-num" id="s4-cost-val">null</span>,</div>
+          <div class="json-row" id="s4-r4"><span class="json-key">  "attempts"</span>: <span class="json-num" id="s4-att-val">0</span>,</div>
+          <div class="json-row" id="s4-r5"><span class="json-key">  "status"</span>: <span class="json-str" id="s4-stat-val">"planning"</span></div>
+        </div>
+
+        <!-- Connecting beams from satellite reader pills up to tablet -->
+        <svg viewBox="0 0 1080 68" style="position:absolute; left:0; top:840px; width:1080px; height:68px; pointer-events:none;">
+          <path d="M214 66 L320 4" stroke="#35D8FF" stroke-width="5" stroke-dasharray="10 8" id="s4-l1"/>
+          <path d="M540 66 L540 4" stroke="#287BFF" stroke-width="5" stroke-dasharray="10 8" id="s4-l2"/>
+          <path d="M866 66 L760 4" stroke="#22E5A8" stroke-width="5" stroke-dasharray="10 8" id="s4-l3"/>
+        </svg>
+
+        <!-- Satellite node pills reading/writing State -->
+        <div class="glass" id="s4-p1" style="position:absolute; left:72px; top:905px; width:285px; padding:20px; text-align:center;">
+          <div style="font-size:26px; font-weight:800; color:var(--cyan);">🔍 RESEARCH</div>
+          <div style="font-size:20px; color:rgba(255,255,255,0.7); margin-top:4px;">Writes hotel price</div>
+        </div>
+        <div class="glass" id="s4-p2" style="position:absolute; left:398px; top:905px; width:285px; padding:20px; text-align:center;">
+          <div style="font-size:26px; font-weight:800; color:#8DB8FF;">⚖ CHECK</div>
+          <div style="font-size:20px; color:rgba(255,255,255,0.7); margin-top:4px;">Reads budget & cost</div>
+        </div>
+        <div class="glass" id="s4-p3" style="position:absolute; left:724px; top:905px; width:285px; padding:20px; text-align:center;">
+          <div style="font-size:26px; font-weight:800; color:var(--green);">🎫 BOOK</div>
+          <div style="font-size:20px; color:rgba(255,255,255,0.7); margin-top:4px;">Saves confirmation</div>
+        </div>
+
+        <!-- Bolt mascot peeking with badge -->
+        <div class="bolt-wrap" id="s4-bolt" style="left:70px; top:1032px; width:165px;">
+          <div class="thruster-glow" style="width:65px; height:24px;"></div>
+          <img src="../assets/images/char_bolt_clean.png" alt="Bolt" />
+        </div>
+        <div class="glass" id="s4-badge" style="position:absolute; left:260px; right:72px; top:1066px; padding:24px 30px; border-color:var(--green); text-align:center;">
+          <div style="font-size:36px; font-weight:900; color:var(--green);">ZERO AMNESIA ✓</div>
+          <div style="font-size:23px; color:rgba(255,255,255,0.82); margin-top:4px;">Every step remembers exact previous context!</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 5: NODES ============ -->
+      <div class="scene" id="scene-s5_nodes">
+        <div class="headline-box">
+          <div class="kicker">SUPERPOWER #2</div>
+          <div class="headline">SPECIALIST <span class="accent">NODES</span></div>
+          <div class="subhead">One node = one clear job, one clean function!</div>
+        </div>
+
+        <!-- Connecting curved lines -->
+        <svg viewBox="0 0 1080 900" style="position:absolute; left:0; top:280px; width:1080px; height:900px; pointer-events:none;">
+          <path id="s5-e12" d="M350 205 Q540 160 710 350" fill="none" stroke="rgba(53,216,255,0.55)" stroke-width="6" stroke-dasharray="14 10"/>
+          <path id="s5-e23" d="M720 480 Q540 600 360 660" fill="none" stroke="rgba(40,123,255,0.55)" stroke-width="6" stroke-dasharray="14 10"/>
+        </svg>
+
+        <div class="glass spec-node" id="s5-n1" style="left:66px; top:325px;">
+          <div class="spec-num">NODE 01</div>
+          <div class="spec-title">🔍 RESEARCH</div>
+          <div class="spec-desc">Finds flights &amp; Goa hotels, saves them to State.</div>
+        </div>
+        <div class="glass spec-node" id="s5-n2" style="right:66px; top:570px;">
+          <div class="spec-num" style="color:#8DB8FF; border-color:var(--blue);">NODE 02</div>
+          <div class="spec-title">⚖ BUDGET CHECK</div>
+          <div class="spec-desc">Checks if total cost is ≤ ₹10,000 or too high.</div>
+        </div>
+        <div class="glass spec-node" id="s5-n3" style="left:66px; top:815px;">
+          <div class="spec-num" style="color:var(--green); border-color:var(--green); background:rgba(34,229,168,0.14);">NODE 03</div>
+          <div class="spec-title">🎫 BOOKING</div>
+          <div class="spec-desc">Books the final ticket only for a verified deal!</div>
+        </div>
+
+        <!-- Bolt zips node-to-node -->
+        <div class="bolt-wrap" id="s5-bolt" style="left:660px; top:275px; width:215px;">
+          <div class="thruster-glow" style="width:76px; height:28px;"></div>
+          <img src="../assets/images/char_bolt_clean.png" alt="Bolt" />
+        </div>
+
+        <!-- Mini code chip -->
+        <div class="glass" style="position:absolute; left:66px; right:66px; top:1075px; padding:22px 30px; font-family:var(--font-mono); font-size:26px; color:#fff; text-align:center;">
+          <span style="color:var(--cyan);">graph</span>.add_node(<span style="color:#7CFFB2;">"budget_check"</span>, check_price)
+        </div>
+      </div>
+
+      <!-- ============ SCENE 6: CONDITIONAL EDGES & LOOPS (SHOWSTOPPER!) ============ -->
+      <div class="scene" id="scene-s6_loops">
+        <div class="headline-box">
+          <div class="kicker">THE REAL MAGIC</div>
+          <div class="headline">CONDITIONAL <span class="accent">LOOPS</span></div>
+          <div class="subhead" id="s6-sub">No crashes — retries automatically on errors!</div>
+        </div>
+
+        <!-- Attempt counter pill -->
+        <div id="s6-attempt" class="glass" style="position:absolute; left:50%; top:298px; transform:translateX(-50%); padding:12px 34px; border-radius:999px; font-size:28px; font-weight:900; letter-spacing:1.6px; color:var(--cyan); border-color:var(--cyan);">
+          ATTEMPT 1 / 2
+        </div>
+
+        <!-- Main workflow SVG -->
+        <svg viewBox="0 0 1080 820" style="position:absolute; left:0; top:370px; width:1080px; height:820px; overflow:visible;">
+          <defs>
+            <filter id="glowL" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="8" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Edge Research -> Budget Check -->
+          <path id="s6-path-top" d="M365 130 L680 130" stroke="#35D8FF" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <polygon points="670,114 700,130 670,146" fill="#35D8FF"/>
+
+          <!-- Loop-back curved edge (Budget Check -> Research!) -->
+          <path id="s6-path-loop" d="M840 240 C 840 430, 210 430, 210 240" stroke="rgba(255,176,32,0.45)" stroke-width="9" fill="none" stroke-dasharray="18 12" stroke-linecap="round"/>
+          <polygon id="s6-loop-arrow" points="194,256 210,222 226,256" fill="#FFB020" opacity="0.5"/>
+          <text id="s6-loop-lbl" x="525" y="458" text-anchor="middle" fill="#FFB020" font-size="26" font-weight="900" letter-spacing="1.4">↩ IF &gt; ₹10,000 → RETRY CHEAPER</text>
+
+          <!-- Success edge (Budget Check -> Booking) -->
+          <path id="s6-path-ok" d="M840 240 L840 535" stroke="rgba(34,229,168,0.28)" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <polygon id="s6-ok-arrow" points="824,522 856,522 840,552" fill="#22E5A8" opacity="0.35"/>
+          <text id="s6-ok-lbl" x="888" y="472" text-anchor="start" fill="#22E5A8" font-size="24" font-weight="900" opacity="0.45">YES ✓</text>
+
+          <!-- Animated traveling glowing orb -->
+          <circle id="s6-orb" r="18" cx="210" cy="130" fill="#FFFFFF" filter="url(#glowL)"/>
+        </svg>
+
+        <!-- Node 1: Research -->
+        <div class="glass" id="s6-n-res" style="position:absolute; left:68px; top:430px; width:300px; height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-color:var(--cyan);">
+          <div style="font-size:32px; font-weight:900;">🔍 RESEARCH</div>
+          <div id="s6-hotel-price" style="font-size:38px; font-weight:900; color:var(--amber); margin-top:8px;">₹18,000</div>
+        </div>
+
+        <!-- Node 2: Conditional Diamond / Check Card -->
+        <div class="glass" id="s6-n-chk" style="position:absolute; right:82px; top:430px; width:310px; height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-color:var(--blue);">
+          <div style="font-size:28px; font-weight:900;">⚖ BUDGET ≤ ₹10K?</div>
+          <div id="s6-chk-res" style="font-size:28px; font-weight:900; color:var(--red); margin-top:10px;">CHECKING...</div>
+        </div>
+
+        <!-- Node 3: Booking (lights up on Attempt 2!) -->
+        <div class="glass" id="s6-n-book" style="position:absolute; right:82px; top:922px; width:310px; height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-color:rgba(34,229,168,0.3); opacity:0.55;">
+          <div style="font-size:32px; font-weight:900; color:var(--green);">🎫 BOOKING</div>
+          <div id="s6-book-msg" style="font-size:24px; font-weight:700; color:rgba(255,255,255,0.7); margin-top:6px;">Waiting for safe price</div>
+        </div>
+
+        <!-- Bolt celebrating / reacting on left bottom -->
+        <div class="bolt-wrap" id="s6-bolt" style="left:110px; top:840px; width:275px;">
+          <div class="thruster-glow" style="width:94px; height:36px;"></div>
+          <img src="../assets/images/char_bolt_clean.png" alt="Bolt" />
+          <div class="bolt-bubble" id="s6-bolt-msg" style="top:18px; left:240px; border-color:var(--amber);">Too pricey! Retrying ↻</div>
+        </div>
+
+        <!-- Floating Deal Badge -->
+        <div class="glass" id="s6-deal-card" style="position:absolute; left:68px; top:1100px; right:68px; padding:20px 30px; display:flex; justify-content:space-between; align-items:center; opacity:0.95;">
+          <div id="s6-deal-left" style="font-size:28px; font-weight:800;">Attempt 1: <span style="color:var(--red);">Goa Resort ₹18,000 ✕</span></div>
+          <div id="s6-deal-right" style="font-size:26px; font-weight:900; color:var(--amber);">LOOPING</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 7: CHECKPOINT & HUMAN-IN-THE-LOOP ============ -->
+      <div class="scene" id="scene-s7_human_loop">
+        <div class="headline-box">
+          <div class="kicker">SUPERPOWER #3</div>
+          <div class="headline">HUMAN <span class="accent">IN THE LOOP</span></div>
+          <div class="subhead">Pauses before payment — you stay in control!</div>
+        </div>
+
+        <!-- Pause Shield Pill -->
+        <div class="glass" id="s7-pause-pill" style="position:absolute; left:50%; top:318px; transform:translateX(-50%); padding:14px 36px; border-radius:999px; border-color:var(--cyan); font-size:26px; font-weight:900; color:var(--cyan); white-space:nowrap; box-shadow:0 0 40px rgba(53,216,255,0.4);">
+          ⏸ CHECKPOINT SAVED • PAUSED
+        </div>
+
+        <!-- Smiling Arjun Card on left -->
+        <div class="char-card" id="s7-arjun" style="left:58px; top:430px; width:395px; height:530px; border-color:var(--green);">
+          <img src="../assets/images/char_arjun.jpg" alt="Arjun approving" />
+          <div class="char-fade"></div>
+          <div class="char-label" style="color:var(--green); border-color:var(--green);">ARJUN • APPROVER</div>
+        </div>
+
+        <!-- Holographic Approval Modal -->
+        <div class="glass" id="s7-modal" style="position:absolute; right:58px; top:430px; width:510px; padding:34px 32px; border-color:var(--cyan);">
+          <div style="font-family:var(--font-mono); font-size:20px; color:var(--cyan); margin-bottom:8px;">● APPROVAL REQUIRED</div>
+          <div style="font-size:38px; font-weight:900; margin-bottom:8px;">Goa Beach Stay</div>
+          <div style="font-size:24px; color:rgba(255,255,255,0.75); margin-bottom:22px;">2 Nights • Within ₹10k budget</div>
+          <div style="padding:18px 22px; border-radius:18px; background:rgba(7,11,20,0.75); border:1.5px solid rgba(53,216,255,0.3); display:flex; justify-content:space-between; align-items:center; margin-bottom:26px;">
+            <span style="font-size:24px; color:rgba(255,255,255,0.75);">TOTAL</span>
+            <span style="font-size:44px; font-weight:900; color:var(--green);">₹9,400</span>
+          </div>
+          <div id="s7-btn" style="position:relative; padding:24px; border-radius:20px; background:linear-gradient(90deg, var(--blue), var(--cyan)); text-align:center; font-size:32px; font-weight:900; letter-spacing:1.2px; color:#070B14; box-shadow:0 0 36px rgba(53,216,255,0.55); overflow:hidden;">
+            <span id="s7-btn-txt">TAP TO APPROVE ✓</span>
+            <div id="s7-ripple" style="position:absolute; left:50%; top:50%; width:20px; height:20px; border-radius:50%; background:rgba(255,255,255,0.85); transform:translate(-50%,-50%) scale(0); opacity:0;"></div>
+          </div>
+          <div id="s7-state-saved" style="margin-top:18px; font-family:var(--font-mono); font-size:20px; color:rgba(255,255,255,0.65); text-align:center;">
+            checkpoint_id: goa_trip_03 ✓
+          </div>
+        </div>
+
+        <!-- Bolt waiting patiently / celebrating below -->
+        <div class="bolt-wrap" id="s7-bolt" style="left:90px; top:990px; width:190px;">
+          <div class="thruster-glow" style="width:70px; height:26px;"></div>
+          <img src="../assets/images/char_bolt_clean.png" alt="Bolt" />
+        </div>
+        <div class="glass" id="s7-status-bar" style="position:absolute; left:305px; right:58px; top:1025px; padding:26px 30px; text-align:center;">
+          <div id="s7-status-title" style="font-size:34px; font-weight:900; color:var(--cyan);">WAITING FOR HUMAN TAP...</div>
+          <div id="s7-status-sub" style="font-size:23px; color:rgba(255,255,255,0.78); margin-top:4px;">Zero accidental payments. 100% production-safe!</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 8: RECAP COMPARISON ============ -->
+      <div class="scene" id="scene-s8_recap">
+        <div class="headline-box">
+          <div class="kicker">QUICK CHEAT SHEET</div>
+          <div class="headline">CHAIN vs <span class="accent">GRAPH</span></div>
+          <div class="subhead">Pick the right tool — build smarter agents!</div>
+        </div>
+
+        <!-- LangChain Card -->
+        <div class="glass" id="s8-c1" style="position:absolute; left:68px; right:68px; top:350px; padding:34px 40px; border-color:rgba(255,255,255,0.28);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <div style="font-size:48px; font-weight:900; color:#fff;">🦜 LANGCHAIN</div>
+            <div style="font-size:22px; font-weight:800; padding:6px 18px; border-radius:999px; background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.8);">BUILDING BLOCKS</div>
+          </div>
+          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:14px;">
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(255,255,255,0.08); font-size:26px; font-weight:700;">Models</span>
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(255,255,255,0.08); font-size:26px; font-weight:700;">Prompts</span>
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(255,255,255,0.08); font-size:26px; font-weight:700;">Tools</span>
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(255,255,255,0.08); font-size:26px; font-weight:700;">Retrievers</span>
+          </div>
+        </div>
+
+        <!-- Plus connector -->
+        <div id="s8-plus" style="position:absolute; left:50%; top:585px; transform:translateX(-50%); width:74px; height:74px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--cyan)); color:#070B14; font-size:48px; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 0 38px rgba(53,216,255,0.7); z-index:5;">+</div>
+
+        <!-- LangGraph Hero Card -->
+        <div class="glass" id="s8-c2" style="position:absolute; left:68px; right:68px; top:688px; padding:38px 40px; border:3px solid var(--cyan); box-shadow:0 28px 80px rgba(0,0,0,0.6), 0 0 58px rgba(40,123,255,0.42);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <div style="font-size:48px; font-weight:900; color:var(--cyan);">🕸 LANGGRAPH</div>
+            <div style="font-size:22px; font-weight:800; padding:6px 18px; border-radius:999px; background:rgba(53,216,255,0.2); border:1.5px solid var(--cyan); color:var(--cyan);">THE BRAIN</div>
+          </div>
+          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:14px;">
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(40,123,255,0.28); border:1.5px solid rgba(53,216,255,0.5); font-size:26px; font-weight:800;">Shared State</span>
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(40,123,255,0.28); border:1.5px solid rgba(53,216,255,0.5); font-size:26px; font-weight:800;">Loops & Retries</span>
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(40,123,255,0.28); border:1.5px solid rgba(53,216,255,0.5); font-size:26px; font-weight:800;">Branching</span>
+            <span style="padding:12px 24px; border-radius:14px; background:rgba(34,229,168,0.2); border:1.5px solid var(--green); font-size:26px; font-weight:800; color:var(--green);">Human Control</span>
+          </div>
+        </div>
+
+        <!-- Rule of thumb footer -->
+        <div class="glass" id="s8-rule" style="position:absolute; left:68px; right:68px; top:1010px; padding:26px 34px; text-align:center; border-color:rgba(53,216,255,0.5);">
+          <div style="font-size:32px; font-weight:900;">
+            Simple Q&amp;A → <span style="color:rgba(255,255,255,0.85);">Chain</span>
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            Smart Agent → <span style="color:var(--cyan);">LangGraph!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 9: BRAND OUTRO ============ -->
+      <div class="scene" id="scene-s9_outro">
+        <!-- Orbital glowing rings + portrait of Sanket -->
+        <svg viewBox="0 0 1080 760" style="position:absolute; left:0; top:60px; width:1080px; height:760px; pointer-events:none;">
+          <circle id="s9-ring1" cx="540" cy="360" r="268" fill="none" stroke="url(#outroGrad)" stroke-width="4" stroke-dasharray="28 18"/>
+          <circle id="s9-ring2" cx="540" cy="360" r="306" fill="none" stroke="rgba(40,123,255,0.35)" stroke-width="2.5" stroke-dasharray="8 16"/>
+          <defs>
+            <linearGradient id="outroGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#35D8FF"/>
+              <stop offset="100%" stop-color="#287BFF"/>
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <!-- Glowing Audio-Reactive Halo -->
+        <div id="s9-halo" style="position:absolute; left:540px; top:420px; width:490px; height:490px; border-radius:50%; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(53,216,255,0.50) 0%, rgba(40,123,255,0.22) 55%, transparent 76%); filter:blur(14px);"></div>
+
+        <!-- AI WITH SANKET Glowing Brand Emblem (replaces portrait photo) -->
+        <div id="s9-portrait" style="position:absolute; left:540px; top:420px; width:410px; height:410px; border-radius:50%; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; border:4px solid rgba(53,216,255,0.8); box-shadow:0 0 70px rgba(53,216,255,0.48), 0 28px 65px rgba(0,0,0,0.7), inset 0 0 55px rgba(40,123,255,0.28); background:radial-gradient(circle at 50% 42%, #132548 0%, #070B14 78%);">
+          <svg viewBox="0 0 200 200" style="width:270px; height:270px; filter:drop-shadow(0 0 22px rgba(53,216,255,0.65));">
+            <defs>
+              <linearGradient id="outroHexGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#35D8FF"/>
+                <stop offset="100%" stop-color="#287BFF"/>
+              </linearGradient>
+            </defs>
+            <polygon points="100,14 176,57 176,143 100,186 24,143 24,57" fill="rgba(40,123,255,0.16)" stroke="url(#outroHexGrad)" stroke-width="7" stroke-linejoin="round"/>
+            <polygon points="100,38 156,70 156,130 100,162 44,130 44,70" fill="none" stroke="rgba(53,216,255,0.32)" stroke-width="2.5" stroke-dasharray="10 8"/>
+            <line x1="100" y1="100" x2="62" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="100" y1="100" x2="138" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="100" y1="100" x2="100" y2="144" stroke="#287BFF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="62" y1="76" x2="138" y2="76" stroke="rgba(53,216,255,0.45)" stroke-width="3" stroke-dasharray="6 6"/>
+            <circle cx="62" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+            <circle cx="138" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+            <circle cx="100" cy="144" r="12" fill="#101B32" stroke="#287BFF" stroke-width="4.5"/>
+            <circle cx="100" cy="100" r="21" fill="#FFFFFF" stroke="#35D8FF" stroke-width="5"/>
+          </svg>
+        </div>
+
+        <!-- Brand Wordmark & Tagline -->
+        <div id="s9-brand" style="position:absolute; left:56px; right:56px; top:745px; text-align:center;">
+          <div style="font-size:84px; font-weight:900; letter-spacing:4px; line-height:1.05; text-shadow:0 0 42px rgba(40,123,255,0.65);">
+            AI WITH <span style="color:var(--cyan);">SANKET</span>
+          </div>
+          <div style="margin-top:18px; font-size:28px; font-weight:700; letter-spacing:3.2px; color:rgba(255,255,255,0.86);">
+            LEARN SMARTER. BUILD BETTER. THINK AI.
+          </div>
+          <div style="display:inline-block; margin-top:52px; padding:22px 48px; border-radius:999px; background:linear-gradient(90deg, var(--blue), var(--cyan)); color:#070B14; font-size:32px; font-weight:900; letter-spacing:1.6px; box-shadow:0 0 46px rgba(53,216,255,0.6);">
+            FOLLOW FOR MORE AI &amp; TECH
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /stage -->
+
+    <div id="flash-overlay"></div>
+    <div id="shockwave-overlay"></div>
+
+    <!-- Top progress bar + Brand Chrome -->
+    <div id="progress-track"><div id="progress-fill"></div></div>
+    <div id="top-bar">
+      <div class="brand-chip">
+        <svg class="brand-logo-svg" viewBox="0 0 48 48">
+          <defs>
+            <linearGradient id="lgHex" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#35D8FF"/>
+              <stop offset="100%" stop-color="#287BFF"/>
+            </linearGradient>
+          </defs>
+          <polygon points="24,3 43,14 43,34 24,45 5,34 5,14" fill="rgba(40,123,255,0.22)" stroke="url(#lgHex)" stroke-width="3"/>
+          <circle cx="24" cy="24" r="6" fill="#FFFFFF"/>
+          <circle cx="15" cy="18" r="3" fill="#35D8FF"/>
+          <circle cx="33" cy="18" r="3" fill="#35D8FF"/>
+          <circle cx="24" cy="34" r="3" fill="#287BFF"/>
+          <line x1="24" y1="24" x2="15" y2="18" stroke="#35D8FF" stroke-width="2"/>
+          <line x1="24" y1="24" x2="33" y2="18" stroke="#35D8FF" stroke-width="2"/>
+          <line x1="24" y1="24" x2="24" y2="34" stroke="#35D8FF" stroke-width="2"/>
+        </svg>
+        <div class="brand-text">AI WITH <span>SANKET</span></div>
+        <div class="eq-bars" id="eq-bars">
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+        </div>
+      </div>
+      <div id="act-pill">01/09 • HOOK</div>
+    </div>
+
+    <!-- Instagram-safe Subtitles -->
+    <div id="subtitle-zone">
+      <div id="subtitle-box"></div>
+    </div>
+    <div id="bottom-mark">AI WITH SANKET • LANGGRAPH EXPLAINED</div>
+    <div id="grain"></div>
+  </div><!-- /camera -->
+</div><!-- /viewport -->
+
+<script>
+// Deterministic timeline loader (injected by renderer or fetched via JSON)
+window.TIMELINE = null;
+
+// Deterministic PRNG for particles (never random drift between renders!)
+function mulberry32(a) {
+  return function() {
+    var t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(20261219);
+const PARTICLES = Array.from({ length: 58 }, () => ({
+  x: rng() * 1080,
+  y: rng() * 1920,
+  r: 1.5 + rng() * 3.8,
+  speed: 14 + rng() * 36,
+  drift: (rng() - 0.5) * 18,
+  alpha: 0.14 + rng() * 0.45,
+  cyan: rng() > 0.35,
+  phase: rng() * Math.PI * 2,
+}));
+
+const pCanvas = document.getElementById('particles-canvas');
+const pCtx = pCanvas.getContext('2d');
+
+// Easing helpers
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeOutBack = x => {
+  const t = clamp(x);
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+const easeInOutQuad = x => {
+  const t = clamp(x);
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+};
+
+function formatSubtitle(text) {
+  // Replace *keyword* with highlighted Electric-Blue pill, attaching trailing punctuation cleanly
+  let clean = text.trim().replace(/\s+—$/, '').replace(/\s+\.$/, '.');
+  return clean.replace(/\*([^*]+)\*([.,!?:…—]*)/g, '<span class="kw">$1</span>$2');
+}
+
+function drawParticles(t) {
+  pCtx.clearRect(0, 0, 1080, 1920);
+  for (const p of PARTICLES) {
+    const yy = ((p.y - t * p.speed) % 1920 + 1920) % 1920;
+    const xx = ((p.x + Math.sin(t * 0.7 + p.phase) * p.drift) % 1080 + 1080) % 1080;
+    const tw = 0.6 + 0.4 * Math.sin(t * 2.2 + p.phase);
+    pCtx.beginPath();
+    pCtx.arc(xx, yy, p.r, 0, Math.PI * 2);
+    pCtx.fillStyle = p.cyan
+      ? `rgba(53,216,255,${(p.alpha * tw).toFixed(3)})`
+      : `rgba(40,123,255,${(p.alpha * tw).toFixed(3)})`;
+    pCtx.fill();
+  }
+}
+
+function getActiveScene(t) {
+  const scenes = window.TIMELINE.scenes;
+  for (let i = 0; i < scenes.length; i++) {
+    if (t >= scenes[i].start && t < scenes[i].end) return { sc: scenes[i], idx: i };
+  }
+  return { sc: scenes[scenes.length - 1], idx: scenes.length - 1 };
+}
+
+function getSubtitle(sc, t) {
+  for (const ch of sc.chunks) {
+    if (t >= ch.start && t <= ch.end + 0.14) return ch.text;
+  }
+  // Keep last chunk visible briefly before next scene
+  if (t > sc.speech_end && sc.chunks.length) return sc.chunks[sc.chunks.length - 1].text;
+  return sc.chunks[0]?.text || '';
+}
+
+window.renderAt = function(t) {
+  const TL = window.TIMELINE;
+  if (!TL) return;
+  const total = TL.total_duration;
+  const frameIdx = Math.min(TL.rms_env.length - 1, Math.max(0, Math.floor(t * TL.fps)));
+  const rms = TL.rms_env[frameIdx] || 0;
+
+  // Progress bar
+  document.getElementById('progress-fill').style.width = `${clamp(t / total) * 100}%`;
+
+  // Audio-reactive equalizer bars
+  const eqBars = document.getElementById('eq-bars').children;
+  for (let i = 0; i < eqBars.length; i++) {
+    const wave = 0.55 + 0.45 * Math.sin(t * 14 + i * 1.4);
+    const h = 5 + Math.round(rms * 18 * wave);
+    eqBars[i].style.height = `${h}px`;
+  }
+
+  // Background Ken Burns + sweeping light beam + particles
+  const bgScale = 1.0 + 0.05 * Math.sin(t * 0.14);
+  const bgX = Math.sin(t * 0.11) * 14;
+  document.getElementById('bg-studio').style.transform = `scale(${bgScale}) translateX(${bgX}px)`;
+  document.getElementById('light-beam').style.left = `${140 + Math.sin(t * 0.22) * 260}px`;
+  drawParticles(t);
+
+  // Active scene
+  const { sc, idx } = getActiveScene(t);
+  const lt = t - sc.start;          // local time in scene
+  const dur = Math.max(0.1, sc.end - sc.start);
+  const p = clamp(lt / dur);        // normalized 0..1 progress
+
+  document.getElementById('act-pill').textContent = `${String(idx + 1).padStart(2, '0')}/${String(TL.scenes.length).padStart(2, '0')} • ${sc.act}`;
+
+  // Toggle visibility
+  document.querySelectorAll('.scene').forEach(el => el.classList.remove('active'));
+  const scEl = document.getElementById(`scene-${sc.id}`);
+  if (scEl) scEl.classList.add('active');
+
+  // Subtle camera shake default reset
+  let camX = 0, camY = 0, camScale = 1;
+  let flashOp = 0, shockOp = 0;
+
+  // Scene fade/scale entrance (smooth whip)
+  const enterT = easeOutCubic(clamp(lt / 0.34));
+  if (scEl) {
+    scEl.style.opacity = clamp(lt / 0.18).toFixed(3);
+    scEl.style.transform = `translateY(${lerp(24, 0, enterT).toFixed(1)}px)`;
+  }
+
+  // ---- ANIMATE EACH SCENE ----
+  if (sc.id === 's1_hook') {
+    const crashP = 0.56; // moment ₹45k slams in!
+    const pre = clamp(lt / (dur * crashP));
+    const post = clamp((lt - dur * crashP) / 0.45);
+    const crashed = p >= crashP;
+
+    const arjunHappy = document.getElementById('s1-arjun-happy');
+    const arjunShock = document.getElementById('s1-arjun-shock');
+    const arjunCard = document.getElementById('s1-arjun-card');
+    const bolt = document.getElementById('s1-bolt');
+    const wall = document.getElementById('s1-wall');
+    const dizzy = document.getElementById('s1-dizzy');
+    const speed = document.getElementById('s1-speedlines');
+    const bmsg = document.getElementById('s1-bolt-msg');
+    const strip = document.getElementById('s1-strip');
+    const title = document.getElementById('s1-title');
+
+    if (!crashed) {
+      arjunHappy.style.opacity = '1';
+      arjunShock.style.opacity = '0';
+      arjunCard.style.borderColor = 'rgba(53,216,255,0.68)';
+      arjunCard.style.boxShadow = '0 26px 65px rgba(0,0,0,0.65), 0 0 48px rgba(40,123,255,0.38)';
+      document.getElementById('s1-arjun-lbl').textContent = 'ARJUN • DEV';
+      title.innerHTML = 'GOA TRIP <span class="accent">AI AGENT</span>';
+
+      // Bolt happy bob then rockets toward right
+      const dash = easeInOutQuad(clamp((p - 0.36) / 0.20));
+      bolt.style.left = `${lerp(560, 660, dash)}px`;
+      bolt.style.top = `${435 + Math.sin(t * 5.2) * 16}px`;
+      bolt.style.transform = `rotate(${lerp(0, 14, dash)}deg) scale(${lerp(0.92, 1.0, easeOutBack(lt / 0.5))})`;
+      speed.style.opacity = dash > 0.05 ? `${dash * 0.9}` : '0';
+      bmsg.style.opacity = p > 0.14 ? '1' : '0';
+      wall.style.opacity = '0';
+      dizzy.style.opacity = '0';
+      strip.style.opacity = '0';
+    } else {
+      // IMPACT! Shake + Red flash + Shocked Arjun + Dizzy Bolt
+      const shakeDecay = Math.exp(-(lt - dur * crashP) * 7.5);
+      camX = Math.sin(t * 72) * 20 * shakeDecay;
+      camY = Math.cos(t * 64) * 14 * shakeDecay;
+      camScale = 1 + 0.03 * shakeDecay;
+      flashOp = 0.65 * Math.exp(-(lt - dur * crashP) * 4.2);
+
+      arjunHappy.style.opacity = '0';
+      arjunShock.style.opacity = '1';
+      arjunCard.style.borderColor = '#FF4D6A';
+      arjunCard.style.boxShadow = '0 26px 65px rgba(0,0,0,0.65), 0 0 58px rgba(255,77,106,0.55)';
+      document.getElementById('s1-arjun-lbl').textContent = 'ARJUN • PANIC!';
+      title.innerHTML = 'AI AGENT <span class="danger">CRASHED?!</span>';
+
+      // Wall slams in
+      wall.style.opacity = '1';
+      wall.style.transform = `scale(${lerp(1.38, 1.0, easeOutBack(post))}) rotate(${lerp(8, -2, easeOutCubic(post))}deg)`;
+
+      // Bolt bounces cleanly below crash wall with spinning dizzy stars — ZERO overlap!
+      const bounce = easeOutCubic(post);
+      bolt.style.left = `${lerp(660, 560, bounce)}px`;
+      bolt.style.top = `${lerp(450, 718, bounce) + Math.sin(t * 4.5) * 9}px`;
+      bolt.style.transform = `rotate(${-14 + Math.sin(t * 6) * 5}deg) scale(0.76)`;
+      dizzy.style.opacity = '1';
+      const ang = t * 4.5;
+      document.getElementById('s1-star1').setAttribute('transform', `translate(${130 + Math.cos(ang)*105},${48 + Math.sin(ang)*24})`);
+      document.getElementById('s1-star2').setAttribute('transform', `translate(${130 + Math.cos(ang+2.1)*105},${48 + Math.sin(ang+2.1)*24})`);
+      document.getElementById('s1-star3').setAttribute('transform', `translate(${130 + Math.cos(ang+4.2)*105},${48 + Math.sin(ang+4.2)*24})`);
+      speed.style.opacity = '0';
+      bmsg.style.opacity = '0';
+      strip.style.opacity = `${easeOutCubic(clamp((post - 0.15) / 0.5))}`;
+    }
+  }
+
+  else if (sc.id === 's2_problem') {
+    ['s2-n1','s2-n2','s2-n3','s2-n4'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      const q = easeOutBack(clamp((lt - i * 0.42) / 0.45));
+      el.style.opacity = clamp((lt - i * 0.42) / 0.25);
+      el.style.transform = `scale(${lerp(0.85, 1, q)})`;
+    });
+    // Bolt helplessly slides top -> bottom crash
+    const slideP = easeInOutQuad(clamp((lt - 0.4) / (dur - 2.0)));
+    document.getElementById('s2-bolt').style.top = `${lerp(305, 965, slideP)}px`;
+    document.getElementById('s2-bolt').style.transform = `rotate(${slideP > 0.85 ? -16 : Math.sin(t * 5) * 4}deg)`;
+
+    ['s2-b1','s2-b2','s2-b3'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      const showAt = dur * (0.42 + i * 0.14);
+      const k = easeOutBack(clamp((lt - showAt) / 0.35));
+      el.style.opacity = clamp((lt - showAt) / 0.18);
+      el.style.transform = `rotate(${i % 2 === 0 ? 5 : -4}deg) scale(${lerp(0.5, 1, k)})`;
+    });
+  }
+
+  else if (sc.id === 's3_langgraph_intro') {
+    shockOp = 0.72 * Math.exp(-lt * 3.0);
+    camScale = 1 + 0.04 * Math.exp(-lt * 2.5);
+    const titlePop = easeOutBack(clamp(lt / 0.45));
+    document.getElementById('s3-head').style.transform = `scale(${lerp(0.75, 1, titlePop)})`;
+    document.getElementById('s3-bolt').style.top = `${585 + Math.sin(t * 4.5) * 14}px`;
+    document.getElementById('s3-bolt').style.transform = `scale(${lerp(0.6, 1.0, easeOutBack(clamp((lt - 0.15) / 0.45)))})`;
+
+    // Orbit data packets smoothly around the 5 outer nodes
+    const pts = [[230,220],[540,160],[850,260],[770,610],[300,600]];
+    const movePkt = (id, offset) => {
+      const u = ((t * 0.45 + offset) % 1) * pts.length;
+      const i0 = Math.floor(u) % pts.length;
+      const i1 = (i0 + 1) % pts.length;
+      const f = u - Math.floor(u);
+      const x = lerp(pts[i0][0], pts[i1][0], f);
+      const y = lerp(pts[i0][1], pts[i1][1], f);
+      document.getElementById(id).setAttribute('cx', x);
+      document.getElementById(id).setAttribute('cy', y);
+    };
+    movePkt('s3-pkt1', 0.0);
+    movePkt('s3-pkt2', 0.33);
+    movePkt('s3-pkt3', 0.66);
+  }
+
+  else if (sc.id === 's4_state') {
+    const tab = document.getElementById('s4-tablet');
+    tab.style.transform = `scale(${lerp(0.92, 1, easeOutBack(clamp(lt / 0.4)))}) translateY(${Math.sin(t * 2.2) * 5}px)`;
+    // Live row highlight & live state mutation as narrator explains!
+    const rows = ['s4-r1','s4-r2','s4-r3','s4-r4','s4-r5'];
+    const activeRow = Math.min(4, Math.floor(p * 5.2));
+    rows.forEach((id, i) => {
+      document.getElementById(id).classList.toggle('highlight', i === activeRow);
+    });
+    if (p < 0.45) {
+      document.getElementById('s4-cost-val').textContent = 'null';
+      document.getElementById('s4-cost-val').style.color = '#FFD166';
+      document.getElementById('s4-att-val').textContent = '0';
+      document.getElementById('s4-stat-val').textContent = '"planning"';
+    } else if (p < 0.72) {
+      document.getElementById('s4-cost-val').textContent = '18000';
+      document.getElementById('s4-cost-val').style.color = '#FF4D6A';
+      document.getElementById('s4-att-val').textContent = '1';
+      document.getElementById('s4-stat-val').textContent = '"over_budget"';
+    } else {
+      document.getElementById('s4-cost-val').textContent = '9400';
+      document.getElementById('s4-cost-val').style.color = '#22E5A8';
+      document.getElementById('s4-att-val').textContent = '2';
+      document.getElementById('s4-stat-val').textContent = '"safe_deal ✓"';
+    }
+    // Pulse satellite pills
+    ['s4-p1','s4-p2','s4-p3'].forEach((id, i) => {
+      const k = easeOutBack(clamp((lt - 0.5 - i * 0.25) / 0.4));
+      document.getElementById(id).style.transform = `scale(${lerp(0.8, 1, k)})`;
+      document.getElementById(id).style.opacity = clamp((lt - 0.5 - i * 0.25) / 0.25);
+    });
+    document.getElementById('s4-bolt').style.top = `${1028 + Math.sin(t * 4.5) * 9}px`;
+  }
+
+  else if (sc.id === 's5_nodes') {
+    const pos = [
+      { id: 's5-n1', bx: 500, by: 300 },
+      { id: 's5-n2', bx: 315, by: 545 },
+      { id: 's5-n3', bx: 505, by: 790 },
+    ];
+    const active = Math.min(2, Math.floor(p * 3.1));
+    pos.forEach((n, i) => {
+      const el = document.getElementById(n.id);
+      const pop = easeOutBack(clamp((lt - i * 0.65) / 0.45));
+      el.style.opacity = clamp((lt - i * 0.65) / 0.22);
+      const isActive = i === active;
+      el.style.transform = `scale(${lerp(0.82, isActive ? 1.05 : 0.98, pop)})`;
+      el.style.borderColor = isActive ? '#FFFFFF' : 'rgba(53,216,255,0.42)';
+      el.style.boxShadow = isActive
+        ? '0 24px 64px rgba(0,0,0,0.55), 0 0 55px rgba(53,216,255,0.65)'
+        : '0 20px 50px rgba(0,0,0,0.48)';
+    });
+    // Bolt smoothly zips between nodes
+    const seg = p * 2.4;
+    let bx = pos[0].bx, by = pos[0].by;
+    if (seg < 1) {
+      bx = lerp(pos[0].bx, pos[1].bx, easeInOutQuad(seg));
+      by = lerp(pos[0].by, pos[1].by, easeInOutQuad(seg));
+    } else {
+      const s2 = clamp(seg - 1);
+      bx = lerp(pos[1].bx, pos[2].bx, easeInOutQuad(s2));
+      by = lerp(pos[1].by, pos[2].by, easeInOutQuad(s2));
+    }
+    const bolt = document.getElementById('s5-bolt');
+    bolt.style.left = `${bx}px`;
+    bolt.style.top = `${by + Math.sin(t * 6) * 8}px`;
+  }
+
+  else if (sc.id === 's6_loops') {
+    const attPill = document.getElementById('s6-attempt');
+    const hotelPrice = document.getElementById('s6-hotel-price');
+    const chkRes = document.getElementById('s6-chk-res');
+    const loopPath = document.getElementById('s6-path-loop');
+    const loopArr = document.getElementById('s6-loop-arrow');
+    const loopLbl = document.getElementById('s6-loop-lbl');
+    const okPath = document.getElementById('s6-path-ok');
+    const okArr = document.getElementById('s6-ok-arrow');
+    const okLbl = document.getElementById('s6-ok-lbl');
+    const bookNode = document.getElementById('s6-n-book');
+    const bookMsg = document.getElementById('s6-book-msg');
+    const boltMsg = document.getElementById('s6-bolt-msg');
+    const dealL = document.getElementById('s6-deal-left');
+    const dealR = document.getElementById('s6-deal-right');
+    const orb = document.getElementById('s6-orb');
+    const chkCard = document.getElementById('s6-n-chk');
+    const resCard = document.getElementById('s6-n-res');
+
+    if (p < 0.34) {
+      // Attempt 1 travels Research -> Budget Check
+      const u = easeInOutQuad(p / 0.34);
+      orb.setAttribute('cx', lerp(220, 840, u));
+      orb.setAttribute('cy', 130);
+      orb.setAttribute('fill', '#FFB020');
+      attPill.textContent = 'ATTEMPT 1 / 2';
+      attPill.style.color = '#FFB020';
+      attPill.style.borderColor = '#FFB020';
+      hotelPrice.textContent = '₹18,000';
+      hotelPrice.style.color = '#FFB020';
+      chkRes.textContent = u > 0.78 ? '✕ TOO HIGH!' : 'CHECKING...';
+      chkRes.style.color = u > 0.78 ? '#FF4D6A' : '#35D8FF';
+      chkCard.style.borderColor = u > 0.78 ? '#FF4D6A' : '#287BFF';
+      loopPath.setAttribute('stroke', 'rgba(255,176,32,0.4)');
+      okPath.setAttribute('stroke', 'rgba(34,229,168,0.22)');
+      okArr.setAttribute('opacity', '0.3');
+      okLbl.setAttribute('opacity', '0.35');
+      bookNode.style.opacity = '0.5';
+      boltMsg.textContent = 'Found ₹18,000 hotel...';
+      boltMsg.style.borderColor = '#FFB020';
+      dealL.innerHTML = 'Attempt 1: <span style="color:#FFB020;">Goa Resort ₹18,000</span>';
+      dealR.textContent = 'CHECKING';
+      dealR.style.color = '#35D8FF';
+    } else if (p < 0.64) {
+      // THE SHOWSTOPPER: Glowing Conditional Edge LOOP BACK!
+      const u = easeInOutQuad((p - 0.34) / 0.30);
+      // Cubic bezier along M840 240 C 840 430, 210 430, 210 240
+      const mt = 1 - u;
+      const bx = mt**3 * 840 + 3*mt**2*u * 840 + 3*mt*u**2 * 210 + u**3 * 210;
+      const by = mt**3 * 240 + 3*mt**2*u * 430 + 3*mt*u**2 * 430 + u**3 * 240;
+      orb.setAttribute('cx', bx);
+      orb.setAttribute('cy', by);
+      orb.setAttribute('fill', '#FFFFFF');
+      attPill.textContent = '↩ LOOPING BACK!';
+      attPill.style.color = '#FFB020';
+      attPill.style.borderColor = '#FFB020';
+      chkRes.textContent = '✕ > ₹10,000!';
+      chkRes.style.color = '#FF4D6A';
+      chkCard.style.borderColor = '#FF4D6A';
+      loopPath.setAttribute('stroke', '#FFB020');
+      loopPath.setAttribute('stroke-width', '12');
+      loopArr.setAttribute('opacity', '1');
+      loopLbl.setAttribute('fill', '#FFFFFF');
+      bookNode.style.opacity = '0.5';
+      boltMsg.textContent = 'Too pricey! Retry ↻';
+      boltMsg.style.borderColor = '#FFB020';
+      dealL.innerHTML = 'Attempt 1: <span style="color:#FF4D6A;">₹18,000 ✕ REJECTED</span>';
+      dealR.textContent = '↩ RETRYING';
+      dealR.style.color = '#FFB020';
+    } else {
+      // Attempt 2: ₹9,400 DEAL FOUND → UNLOCKS BOOKING!
+      const u = clamp((p - 0.64) / 0.32);
+      if (u < 0.52) {
+        const uu = easeInOutQuad(u / 0.52);
+        orb.setAttribute('cx', lerp(220, 840, uu));
+        orb.setAttribute('cy', 130);
+      } else {
+        const uu = easeInOutQuad((u - 0.52) / 0.48);
+        orb.setAttribute('cx', 840);
+        orb.setAttribute('cy', lerp(240, 560, uu));
+      }
+      orb.setAttribute('fill', '#22E5A8');
+      attPill.textContent = 'ATTEMPT 2 / 2 • SUCCESS ✓';
+      attPill.style.color = '#22E5A8';
+      attPill.style.borderColor = '#22E5A8';
+      hotelPrice.textContent = '₹9,400 ✓';
+      hotelPrice.style.color = '#22E5A8';
+      resCard.style.borderColor = '#22E5A8';
+      chkRes.textContent = '✓ SAFE PRICE!';
+      chkRes.style.color = '#22E5A8';
+      chkCard.style.borderColor = '#22E5A8';
+      loopPath.setAttribute('stroke', 'rgba(255,176,32,0.28)');
+      loopPath.setAttribute('stroke-width', '7');
+      loopArr.setAttribute('opacity', '0.35');
+      loopLbl.setAttribute('fill', 'rgba(255,176,32,0.5)');
+      okPath.setAttribute('stroke', '#22E5A8');
+      okArr.setAttribute('opacity', '1');
+      okLbl.setAttribute('opacity', '1');
+      bookNode.style.opacity = '1';
+      bookNode.style.borderColor = '#22E5A8';
+      bookNode.style.boxShadow = '0 0 55px rgba(34,229,168,0.5)';
+      bookMsg.textContent = 'READY TO BOOK! 🎉';
+      bookMsg.style.color = '#22E5A8';
+      boltMsg.textContent = 'Nailed ₹9,400! ✓';
+      boltMsg.style.borderColor = '#22E5A8';
+      dealL.innerHTML = 'Attempt 2: <span style="color:#22E5A8;">Beach Stay ₹9,400 ✓</span>';
+      dealR.textContent = 'UNDER BUDGET';
+      dealR.style.color = '#22E5A8';
+    }
+    document.getElementById('s6-bolt').style.top = `${840 + Math.sin(t * 6) * (p >= 0.64 ? 18 : 10)}px`;
+  }
+
+  else if (sc.id === 's7_human_loop') {
+    const tapAt = 0.66;
+    const tapped = p >= tapAt;
+    const tapProg = clamp((p - tapAt) / 0.25);
+    const btn = document.getElementById('s7-btn');
+    const btnTxt = document.getElementById('s7-btn-txt');
+    const ripple = document.getElementById('s7-ripple');
+    const pausePill = document.getElementById('s7-pause-pill');
+    const stTitle = document.getElementById('s7-status-title');
+
+    document.getElementById('s7-bolt').style.top = `${988 + Math.sin(t * 4.8) * 9}px`;
+    if (!tapped) {
+      const pulse = 1 + 0.03 * Math.sin(t * 8);
+      btn.style.transform = `scale(${pulse})`;
+      btn.style.background = 'linear-gradient(90deg, #287BFF, #35D8FF)';
+      btnTxt.textContent = 'TAP TO APPROVE ✓';
+      ripple.style.opacity = '0';
+      pausePill.textContent = '⏸ CHECKPOINT SAVED • PAUSED';
+      pausePill.style.borderColor = '#35D8FF';
+      pausePill.style.color = '#35D8FF';
+      stTitle.textContent = 'WAITING FOR HUMAN TAP...';
+      stTitle.style.color = '#35D8FF';
+    } else {
+      btn.style.transform = `scale(${lerp(0.93, 1.0, easeOutBack(tapProg))})`;
+      btn.style.background = 'linear-gradient(90deg, #16C79A, #22E5A8)';
+      btnTxt.textContent = 'APPROVED & BOOKED! ✓';
+      ripple.style.opacity = `${(1 - tapProg) * 0.7}`;
+      ripple.style.transform = `translate(-50%,-50%) scale(${lerp(0, 32, tapProg)})`;
+      pausePill.textContent = '▶ RESUMED • BOOKING CONFIRMED!';
+      pausePill.style.borderColor = '#22E5A8';
+      pausePill.style.color = '#22E5A8';
+      stTitle.textContent = 'SAFE & VERIFIED BY ARJUN ✓';
+      stTitle.style.color = '#22E5A8';
+      shockOp = 0.35 * Math.exp(-(p - tapAt) * 8);
+    }
+  }
+
+  else if (sc.id === 's8_recap') {
+    const c1 = easeOutBack(clamp(lt / 0.45));
+    const c2 = easeOutBack(clamp((lt - 0.55) / 0.45));
+    document.getElementById('s8-c1').style.transform = `translateX(${lerp(-90, 0, c1)}px)`;
+    document.getElementById('s8-c1').style.opacity = clamp(lt / 0.25);
+    document.getElementById('s8-c2').style.transform = `translateX(${lerp(90, 0, c2)}px)`;
+    document.getElementById('s8-c2').style.opacity = clamp((lt - 0.55) / 0.25);
+    document.getElementById('s8-plus').style.transform = `translateX(-50%) scale(${lerp(0.2, 1, c2)}) rotate(${lerp(-90, 0, c2)}deg)`;
+    document.getElementById('s8-rule').style.opacity = clamp((lt - 1.2) / 0.4);
+  }
+
+  else if (sc.id === 's9_outro') {
+    const ring1 = document.getElementById('s9-ring1');
+    const ring2 = document.getElementById('s9-ring2');
+    ring1.setAttribute('transform', `rotate(${t * 16} 540 360)`);
+    ring2.setAttribute('transform', `rotate(${-t * 11} 540 360)`);
+    const haloScale = 0.94 + rms * 0.22;
+    document.getElementById('s9-halo').style.transform = `translate(-50%,-50%) scale(${haloScale})`;
+    const pScale = lerp(0.84, 1.0, easeOutBack(clamp(lt / 0.55)));
+    document.getElementById('s9-portrait').style.transform = `translate(-50%,-50%) scale(${pScale})`;
+    document.getElementById('s9-brand').style.opacity = clamp((lt - 0.15) / 0.45);
+    document.getElementById('s9-brand').style.transform = `translateY(${lerp(28, 0, easeOutCubic(clamp((lt - 0.15) / 0.5)))}px)`;
+  }
+
+  // Apply camera transform & overlays
+  document.getElementById('camera').style.transform = `translate(${camX.toFixed(1)}px, ${camY.toFixed(1)}px) scale(${camScale.toFixed(4)})`;
+  document.getElementById('flash-overlay').style.opacity = flashOp.toFixed(3);
+  document.getElementById('shockwave-overlay').style.opacity = shockOp.toFixed(3);
+
+  // Subtitle
+  const sub = getSubtitle(sc, t);
+  const subBox = document.getElementById('subtitle-box');
+  subBox.innerHTML = formatSubtitle(sub);
+};
+</script>
+</body>
+</html>

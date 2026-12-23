@@ -1,0 +1,27 @@
+{
+  "profile_name": "AI_WITH_SANKET_MASTER_VOICE",
+  "channel": "AI WITH SANKET",
+  "version": "2.0.0",
+  "updated_at": "2026-12-19",
+  "locked": true,
+  "provider": "edge-tts",
+  "voice_id": "en-IN-PrabhatNeural",
+  "locale": "en-IN",
+  "gender": "Male",
+  "prosody": {
+    "rate": "+18%",
+    "pitch": "-1Hz",
+    "volume": "+0%"
+  },
+  "language_mode": "Natural Indian English",
+  "identity_description": "Young Indian male technology educator (20-25), warm medium-deep voice, clear diction, natural Indian English accent, confident friendly creator delivery.",
+  "reference_audio": "assets/voice_profile/AI_WITH_SANKET_MASTER_VOICE_REF.mp3",
+  "ffmpeg_voice_chain": "highpass=f=75,equalizer=f=185:t=q:w=1.1:g=2.0,equalizer=f=3200:t=q:w=1.2:g=2.2,treble=g=1.2:f=9000,acompressor=threshold=-20dB:ratio=3:attack=8:release=110:makeup=2.5,loudnorm=I=-15:TP=-1.5:LRA=7",
+  "master_loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0,
+    "sample_rate_hz": 48000,
+    "channels": 2
+  },
+  "notes": "Updated to en-IN-PrabhatNeural (natural Indian English male) per user instruction. Reuse this exact voice_id, prosody, and ffmpeg_voice_chain for every future AI WITH SANKET video."
+}

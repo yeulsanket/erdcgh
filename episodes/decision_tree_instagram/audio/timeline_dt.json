@@ -1,0 +1,228 @@
+{
+  "title": "Decision Trees (Instagram Reel)",
+  "voice_profile": "AI_WITH_SANKET_MASTER_VOICE",
+  "voice_id": "en-IN-PrabhatNeural",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "total_duration": 82.807,
+  "total_frames": 2485,
+  "output_filename": "AI_With_Sanket_Decision_Tree_Instagram.mp4",
+  "scenes": [
+    {
+      "id": "d1_hook",
+      "start": 0.0,
+      "speech_start": 0.22,
+      "speech_end": 8.652,
+      "end": 8.812,
+      "caps": [
+        {
+          "text": "Forget *complex formulas.*",
+          "start": 0.22,
+          "end": 2.505
+        },
+        {
+          "text": "One AI literally plays",
+          "start": 2.505,
+          "end": 4.239
+        },
+        {
+          "text": "*20 QUESTIONS*",
+          "start": 4.239,
+          "end": 5.185
+        },
+        {
+          "text": "to predict anything.",
+          "start": 5.185,
+          "end": 7.155
+        },
+        {
+          "text": "*Decision Tree.*",
+          "start": 7.155,
+          "end": 8.652
+        }
+      ]
+    },
+    {
+      "id": "d2_trace",
+      "start": 8.752,
+      "speech_start": 8.812,
+      "speech_end": 26.69,
+      "end": 26.85,
+      "caps": [
+        {
+          "text": "Bank checks a *loan.*",
+          "start": 8.812,
+          "end": 11.58
+        },
+        {
+          "text": "Income > *₹50K?*",
+          "start": 11.58,
+          "end": 13.772
+        },
+        {
+          "text": "*YES* — next split.",
+          "start": 13.772,
+          "end": 16.309
+        },
+        {
+          "text": "Credit score > *700?*",
+          "start": 16.309,
+          "end": 19.077
+        },
+        {
+          "text": "*YES.* Boom — *APPROVED!*",
+          "start": 19.077,
+          "end": 22.076
+        },
+        {
+          "text": "Every split makes",
+          "start": 22.076,
+          "end": 24.037
+        },
+        {
+          "text": "cleaner *decisions.*",
+          "start": 24.037,
+          "end": 26.69
+        }
+      ]
+    },
+    {
+      "id": "d3_gini",
+      "start": 26.79,
+      "speech_start": 26.85,
+      "speech_end": 46.443,
+      "end": 46.623,
+      "caps": [
+        {
+          "text": "How does it pick",
+          "start": 26.85,
+          "end": 28.727
+        },
+        {
+          "text": "the *best question?*",
+          "start": 28.727,
+          "end": 31.426
+        },
+        {
+          "text": "It chases *purity.*",
+          "start": 31.426,
+          "end": 34.007
+        },
+        {
+          "text": "*Gini Impurity.*",
+          "start": 34.007,
+          "end": 36.236
+        },
+        {
+          "text": "50/50 chaos? *Gini 0.50.*",
+          "start": 36.236,
+          "end": 39.521
+        },
+        {
+          "text": "100% pure? *Gini 0.00!*",
+          "start": 39.521,
+          "end": 42.571
+        },
+        {
+          "text": "Always kills the *most chaos.*",
+          "start": 42.571,
+          "end": 46.443
+        }
+      ]
+    },
+    {
+      "id": "d4_overfit",
+      "start": 46.563,
+      "speech_start": 46.623,
+      "speech_end": 67.341,
+      "end": 67.501,
+      "caps": [
+        {
+          "text": "Watch the *deadly trap.*",
+          "start": 46.623,
+          "end": 49.599
+        },
+        {
+          "text": "Let it grow *forever?*",
+          "start": 49.599,
+          "end": 52.354
+        },
+        {
+          "text": "Memorizes every *outlier.*",
+          "start": 52.354,
+          "end": 55.55
+        },
+        {
+          "text": "Train: *100%.*",
+          "start": 55.55,
+          "end": 57.423
+        },
+        {
+          "text": "Real world: *CRASHES.*",
+          "start": 57.423,
+          "end": 60.178
+        },
+        {
+          "text": "*OVERFITTING!*",
+          "start": 60.178,
+          "end": 62.052
+        },
+        {
+          "text": "The fix? *PRUNING.*",
+          "start": 62.052,
+          "end": 64.476
+        },
+        {
+          "text": "Slice noisy branches.",
+          "start": 64.476,
+          "end": 67.341
+        }
+      ]
+    },
+    {
+      "id": "d5_outro",
+      "start": 67.441,
+      "speech_start": 67.501,
+      "speech_end": 81.457,
+      "end": 82.807,
+      "caps": [
+        {
+          "text": "*Banks.* Hospitals.",
+          "start": 67.501,
+          "end": 69.495
+        },
+        {
+          "text": "*Fraud detection.*",
+          "start": 69.495,
+          "end": 71.398
+        },
+        {
+          "text": "Humans can *read* it.",
+          "start": 71.398,
+          "end": 73.573
+        },
+        {
+          "text": "Stack *100 trees?*",
+          "start": 73.573,
+          "end": 75.476
+        },
+        {
+          "text": "*Random Forest!*",
+          "start": 75.476,
+          "end": 77.198
+        },
+        {
+          "text": "Follow *AI WITH SANKET*",
+          "start": 77.198,
+          "end": 79.101
+        },
+        {
+          "text": "for AI in *60 seconds.*",
+          "start": 79.101,
+          "end": 81.457
+        }
+      ]
+    }
+  ]
+}

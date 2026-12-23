@@ -1,0 +1,248 @@
+{
+  "title": "How Banks Actually Create Money",
+  "voice_id": "en-US-AndrewNeural",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "total_duration": 112.543,
+  "total_frames": 2702,
+  "output_filename": "How_Banks_Actually_Create_Money_Doc.mp4",
+  "scenes": [
+    {
+      "id": "s1_hook",
+      "act": 1,
+      "start": 0.0,
+      "speech_start": 1.2,
+      "speech_end": 8.986,
+      "end": 10.586,
+      "duration": 10.586,
+      "chunks": [
+        {
+          "text": "You probably think banks take someone else’s savings…",
+          "start": 1.2,
+          "end": 3.92
+        },
+        {
+          "text": "and hand them to you.",
+          "start": 3.92,
+          "end": 5.054
+        },
+        {
+          "text": "But open most vaults today…",
+          "start": 5.054,
+          "end": 6.595
+        },
+        {
+          "text": "and *almost none* of that money is actually there.",
+          "start": 6.595,
+          "end": 8.952
+        }
+      ]
+    },
+    {
+      "id": "s2_problem",
+      "act": 2,
+      "start": 10.436,
+      "speech_start": 10.586,
+      "speech_end": 26.259,
+      "end": 27.759,
+      "duration": 17.323,
+      "chunks": [
+        {
+          "text": "Meet *Arjun*. He’s finally buying his first flat in London.",
+          "start": 10.586,
+          "end": 14.14
+        },
+        {
+          "text": "When his bank approves a *£250,000* mortgage,",
+          "start": 14.14,
+          "end": 16.878
+        },
+        {
+          "text": "no armored van unloads piles of cash from a basement.",
+          "start": 16.878,
+          "end": 20.199
+        },
+        {
+          "text": "Nobody’s savings account drops by a single penny.",
+          "start": 20.199,
+          "end": 23.286
+        },
+        {
+          "text": "So where did that money *actually* come from?",
+          "start": 23.286,
+          "end": 26.199
+        }
+      ]
+    },
+    {
+      "id": "s3_mechanism",
+      "act": 3,
+      "start": 27.609,
+      "speech_start": 27.759,
+      "speech_end": 47.489,
+      "end": 49.089,
+      "duration": 21.48,
+      "chunks": [
+        {
+          "text": "Here’s the part most textbooks leave out.",
+          "start": 27.759,
+          "end": 30.502
+        },
+        {
+          "text": "Banks don’t wait for deposits to make loans.",
+          "start": 30.502,
+          "end": 33.428
+        },
+        {
+          "text": "*Loans create deposits.*",
+          "start": 33.428,
+          "end": 35.013
+        },
+        {
+          "text": "The instant Elena taps approve, the bank writes *two* matching entries:",
+          "start": 35.013,
+          "end": 39.462
+        },
+        {
+          "text": "an asset — Arjun’s promise to repay —",
+          "start": 39.462,
+          "end": 41.961
+        },
+        {
+          "text": "and a brand-new *digital deposit* inside his account.",
+          "start": 41.961,
+          "end": 45.314
+        },
+        {
+          "text": "New money, created on the spot.",
+          "start": 45.314,
+          "end": 47.447
+        }
+      ]
+    },
+    {
+      "id": "s4_hidden",
+      "act": 4,
+      "start": 48.939,
+      "speech_start": 49.089,
+      "speech_end": 70.917,
+      "end": 72.517,
+      "duration": 23.578,
+      "chunks": [
+        {
+          "text": "In the UK, the Bank of England confirms roughly *97%* of public money",
+          "start": 49.089,
+          "end": 53.746
+        },
+        {
+          "text": "exists only as digital bank deposits.",
+          "start": 53.746,
+          "end": 56.435
+        },
+        {
+          "text": "Printed notes and coins? Just *3%*.",
+          "start": 56.435,
+          "end": 59.059
+        },
+        {
+          "text": "Even stranger — when Arjun repays his mortgage each month,",
+          "start": 59.059,
+          "end": 63.125
+        },
+        {
+          "text": "that principal doesn’t return to a vault.",
+          "start": 63.125,
+          "end": 66.077
+        },
+        {
+          "text": "It’s quietly *erased*.",
+          "start": 66.077,
+          "end": 67.651
+        },
+        {
+          "text": "Lending creates money. *Repayment destroys it.*",
+          "start": 67.651,
+          "end": 70.865
+        }
+      ]
+    },
+    {
+      "id": "s5_realworld",
+      "act": 5,
+      "start": 72.367,
+      "speech_start": 72.517,
+      "speech_end": 95.361,
+      "end": 96.961,
+      "duration": 24.593,
+      "chunks": [
+        {
+          "text": "From *Mumbai* to *London*, this powers the real economy.",
+          "start": 72.517,
+          "end": 76.132
+        },
+        {
+          "text": "When Vikram takes a loan to expand his bakery,",
+          "start": 76.132,
+          "end": 79.359
+        },
+        {
+          "text": "that credit pays ovens, staff, and suppliers.",
+          "start": 79.359,
+          "end": 82.522
+        },
+        {
+          "text": "So why don’t banks create infinite money?",
+          "start": 82.522,
+          "end": 85.62
+        },
+        {
+          "text": "Capital rules, credit risk, and central banks —",
+          "start": 85.62,
+          "end": 88.912
+        },
+        {
+          "text": "like India’s RBI holding a *3% cash reserve ratio*,",
+          "start": 88.912,
+          "end": 92.333
+        },
+        {
+          "text": "and setting interest rates to cool demand.",
+          "start": 92.333,
+          "end": 95.302
+        }
+      ]
+    },
+    {
+      "id": "s6_conclusion",
+      "act": 6,
+      "start": 96.811,
+      "speech_start": 96.961,
+      "speech_end": 107.343,
+      "end": 112.543,
+      "duration": 15.732,
+      "chunks": [
+        {
+          "text": "Modern money isn’t metal locked behind steel.",
+          "start": 96.961,
+          "end": 99.66
+        },
+        {
+          "text": "It’s a promise recorded in light and ledgers —",
+          "start": 99.66,
+          "end": 102.414
+        },
+        {
+          "text": "created when we *borrow*… kept alive by *trust*…",
+          "start": 102.414,
+          "end": 105.223
+        },
+        {
+          "text": "and vanished the moment we *repay*.",
+          "start": 105.223,
+          "end": 107.261
+        }
+      ]
+    }
+  ]
+}

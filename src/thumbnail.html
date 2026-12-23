@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #070B14; color: #FFFFFF;
+    font-family: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    position: relative;
+  }
+  #bg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0.52; filter: brightness(0.72) contrast(1.12);
+  }
+  #overlay {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(40,123,255,0.42) 0%, rgba(16,27,50,0.48) 45%, rgba(7,11,20,0.95) 85%),
+      linear-gradient(180deg, rgba(7,11,20,0.82) 0%, rgba(7,11,20,0.18) 32%, rgba(7,11,20,0.72) 78%, rgba(7,11,20,0.97) 100%);
+  }
+  #grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(53,216,255,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(53,216,255,0.08) 1px, transparent 1px);
+    background-size: 62px 62px;
+  }
+  .badge {
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+    padding: 14px 36px; border-radius: 999px;
+    background: rgba(10,18,36,0.88);
+    border: 2.5px solid #35D8FF;
+    font-size: 28px; font-weight: 800; letter-spacing: 3px;
+    color: #35D8FF; box-shadow: 0 0 38px rgba(53,216,255,0.45);
+    white-space: nowrap;
+  }
+  .title {
+    position: absolute; top: 210px; left: 48px; right: 48px; text-align: center;
+    font-size: 122px; font-weight: 900; line-height: 0.94;
+    text-transform: uppercase; letter-spacing: -1px;
+    text-shadow: 0 12px 45px rgba(0,0,0,0.9), 0 0 55px rgba(40,123,255,0.55);
+  }
+  .title .cyan { color: #35D8FF; text-shadow: 0 0 46px rgba(53,216,255,0.8); }
+  .sub {
+    position: absolute; top: 470px; left: 56px; right: 56px; text-align: center;
+    font-size: 38px; font-weight: 800; color: #FFFFFF; letter-spacing: 1px;
+  }
+  .sub span {
+    background: rgba(255,77,106,0.28); border: 2px solid #FF4D6A; color: #FF8AA0;
+    padding: 6px 18px; border-radius: 14px;
+  }
+  .sub .ok {
+    background: rgba(34,229,168,0.24); border: 2px solid #22E5A8; color: #22E5A8;
+  }
+  .arjun {
+    position: absolute; left: 58px; top: 625px; width: 500px; height: 675px;
+    border-radius: 42px; overflow: hidden;
+    border: 4px solid #35D8FF;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.8), 0 0 65px rgba(40,123,255,0.5);
+  }
+  .arjun img { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; }
+  .bolt {
+    position: absolute; right: 42px; top: 760px; width: 470px;
+    filter: drop-shadow(0 0 42px rgba(53,216,255,0.65)) drop-shadow(0 28px 34px rgba(0,0,0,0.7));
+  }
+  .bolt img { width: 100%; display: block; }
+  .pill {
+    position: absolute; right: 64px; top: 640px;
+    padding: 16px 32px; border-radius: 22px;
+    background: rgba(16,27,50,0.95); border: 3px solid #22E5A8;
+    font-size: 32px; font-weight: 900; color: #22E5A8;
+    box-shadow: 0 0 36px rgba(34,229,168,0.45);
+    transform: rotate(4deg);
+  }
+  .footer {
+    position: absolute; bottom: 135px; left: 60px; right: 60px;
+    padding: 28px 36px; border-radius: 30px;
+    background: linear-gradient(90deg, rgba(40,123,255,0.28), rgba(16,27,50,0.92));
+    border: 2.5px solid #35D8FF; text-align: center;
+    font-size: 38px; font-weight: 900; letter-spacing: 2px;
+    box-shadow: 0 0 50px rgba(40,123,255,0.45);
+  }
+  .footer span { color: #35D8FF; }
+  .mark {
+    position: absolute; bottom: 68px; left: 0; right: 0; text-align: center;
+    font-size: 24px; font-weight: 700; letter-spacing: 4px; color: rgba(255,255,255,0.5);
+  }
+</style>
+</head>
+<body>
+  <img id="bg" src="../assets/images/bg_studio.jpg" alt=""/>
+  <div id="grid"></div>
+  <div id="overlay"></div>
+  <!-- Glowing graph lines behind characters -->
+  <svg viewBox="0 0 1080 1920" style="position:absolute; inset:0; opacity:0.6;">
+    <path d="M180 1420 C 320 1200, 760 1200, 900 1420" fill="none" stroke="#35D8FF" stroke-width="6" stroke-dasharray="18 12"/>
+    <circle cx="180" cy="1420" r="24" fill="#101B32" stroke="#35D8FF" stroke-width="6"/>
+    <circle cx="540" cy="1260" r="28" fill="#101B32" stroke="#287BFF" stroke-width="6"/>
+    <circle cx="900" cy="1420" r="24" fill="#101B32" stroke="#22E5A8" stroke-width="6"/>
+  </svg>
+  <div class="badge">AI WITH SANKET • 90 SEC</div>
+  <div class="title">WHAT IS<br/><span class="cyan">LANGGRAPH?</span></div>
+  <div class="sub"><span>₹45,000 CRASH</span> &nbsp;→&nbsp; <span class="ok">₹9,400 SMART LOOP</span></div>
+  <div class="arjun"><img src="../assets/images/char_arjun_shock.jpg" alt="Arjun"/></div>
+  <div class="pill">↻ LOOP + MEMORY</div>
+  <div class="bolt"><img src="../assets/images/char_bolt_clean.png" alt="Bolt"/></div>
+  <div class="footer">STATE • NODES • LOOPS • <span>HUMAN CONTROL</span></div>
+  <div class="mark">LEARN SMARTER. BUILD BETTER. THINK AI.</div>
+</body>
+</html>

@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+<title>AI with Sanket — Brand Launch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #04070E;
+    color: #F4F8FF;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  canvas#stage {
+    position: absolute; inset: 0;
+    width: 1920px; height: 1080px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080;
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+// Easing helpers
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const invLerp = (a, b, v) => clamp((v - a) / Math.max(1e-6, b - a));
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutExpo = t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t));
+const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutBack = t => {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(clamp(t) - 1, 3) + c1 * Math.pow(clamp(t) - 1, 2);
+};
+
+// Palette
+const C = {
+  bg: '#040812',
+  navy: '#0A1224',
+  card: 'rgba(11, 19, 36, 0.84)',
+  cyan: '#35D8FF',
+  blue: '#287BFF',
+  mint: '#22E5A8',
+  rose: '#FF4D6A',
+  amber: '#FFB547',
+  violet: '#B27CFF',
+  text: '#F4F8FF',
+  sub: '#A8BBD9',
+  muted: '#5E7397',
+};
+
+// Deterministic pseudo-random stars/particles
+const PARTICLES = Array.from({ length: 110 }, (_, i) => {
+  const s = (n) => Math.sin(i * 127.1 + n * 311.7) * 43758.5453 % 1;
+  const rnd = (n) => Math.abs(s(n));
+  return {
+    x: rnd(1) * W,
+    y: rnd(2) * H,
+    r: 0.9 + rnd(3) * 2.4,
+    speed: 14 + rnd(4) * 34,
+    alpha: 0.14 + rnd(5) * 0.45,
+    hue: rnd(6) > 0.72 ? C.violet : rnd(6) > 0.35 ? C.cyan : C.mint,
+    phase: rnd(7) * Math.PI * 2,
+  };
+});
+
+// Deterministic floating equations for Scene 1 Hook
+const EQUATIONS = [
+  '∇L(θ) = ∂L/∂w', 'σ(z) = 1/(1+e⁻ᶻ)', 'QKᵀ / √dₖ', 'MSE = (1/n)∑(ŷ−y)²',
+  'Σv = λv', 'G(S) = 1−∑p²', 'cₜ = fₜ⊙cₜ₋₁ + iₜ⊙c̃ₜ', 'P(y|x) ∝ P(x|y)P(y)',
+  'min‖w‖² + C∑ξᵢ', 'Fₘ(x) = F₀ + η∑hₘ', 'w* = (XᵀX)⁻¹Xᵀy', 'GELU(z) = z·Φ(z)',
+  'D*(x) = pᵣ/(pᵣ+p_g)', 'm̂ₜ = mₜ/(1−β₁ᵗ)', 'H = −∑p log₂ p', 'z = fₑₙc(x)',
+];
+
+// All 19 algorithms for Scene 3 Showcase Wall
+const ALL_ALGOS = [
+  { n: '01', name: 'Linear Regression', cat: 'ML · Supervised', col: C.cyan },
+  { n: '02', name: 'Logistic Regression', cat: 'ML · Supervised', col: C.cyan },
+  { n: '03', name: 'K-Nearest Neighbors', cat: 'ML · Supervised', col: C.cyan },
+  { n: '04', name: 'Decision Tree', cat: 'ML · Supervised', col: C.cyan },
+  { n: '05', name: 'Random Forest', cat: 'ML · Ensemble', col: C.cyan },
+  { n: '06', name: 'Support Vector Machine', cat: 'ML · Kernel Trick', col: C.cyan },
+  { n: '07', name: 'Gaussian Naive Bayes', cat: 'ML · Probabilistic', col: C.cyan },
+  { n: '08', name: 'Gradient Boosting', cat: 'ML · XGBoost', col: C.cyan },
+  { n: '09', name: 'K-Means Clustering', cat: 'ML · Unsupervised', col: C.mint },
+  { n: '10', name: 'DBSCAN', cat: 'ML · Density', col: C.mint },
+  { n: '11', name: 'PCA', cat: 'ML · Eigenvalues', col: C.mint },
+  { n: '12', name: 'Perceptron & Activations', cat: 'DL · Foundations', col: C.amber },
+  { n: '13', name: 'MLP & Backpropagation', cat: 'DL · Neural Net', col: C.amber },
+  { n: '14', name: 'Optimizers Race', cat: 'DL · Adam / SGD', col: C.amber },
+  { n: '15', name: 'CNN & Convolution', cat: 'DL · Vision', col: C.violet },
+  { n: '16', name: 'RNN & LSTM Gates', cat: 'DL · Sequence', col: C.violet },
+  { n: '17', name: 'Transformer Attention', cat: 'DL · LLMs', col: C.violet },
+  { n: '18', name: 'Autoencoder Latent Space', cat: 'DL · Generative', col: C.violet },
+  { n: '19', name: 'GAN Minimax Game', cat: 'DL · Adversarial', col: C.violet },
+];
+
+// Deterministic Linear Regression dataset for Scene 4
+const LR_PTS = [
+  [-4.0, -2.5], [-3.3, -1.5], [-2.5, -1.6], [-1.7, -0.5], [-0.9, -0.3],
+  [-0.2, 0.5], [0.6, 0.7], [1.4, 1.8], [2.2, 1.5], [3.0, 2.7], [3.8, 3.0],
+];
+
+// Deterministic K-Means clusters for Scene 4
+const KM_PTS = [
+  [-3.2, 2.1, 0], [-2.5, 2.8, 0], [-2.1, 1.7, 0], [-3.0, 1.4, 0], [-2.2, 2.5, 0], [-1.7, 2.2, 0],
+  [2.5, 2.4, 1], [3.1, 1.7, 1], [2.0, 1.6, 1], [2.8, 2.8, 1], [1.9, 2.6, 1], [3.4, 2.2, 1],
+  [-0.2, -2.2, 2], [0.6, -2.8, 2], [-0.9, -2.6, 2], [0.2, -1.5, 2], [1.0, -2.0, 2], [-0.6, -1.7, 2],
+];
+
+// Round rect helper (clamps r safely so pills never distort)
+function roundRect(x, y, w, h, r) {
+  const rr = Math.min(Math.max(0, r), w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+// Brand neural triangle emblem (identical geometry to React app favicon!)
+function drawEmblem(cx, cy, size, drawProg = 1, glow = 1, t = 0) {
+  const top = [cx, cy - size * 0.44];
+  const left = [cx - size * 0.44, cy + size * 0.34];
+  const right = [cx + size * 0.44, cy + size * 0.34];
+  const core = [cx, cy + size * 0.08];
+
+  ctx.save();
+  // Ambient glow halo
+  const rg = ctx.createRadialGradient(cx, cy, size * 0.1, cx, cy, size * 0.95);
+  rg.addColorStop(0, `rgba(53,216,255,${0.26 * glow})`);
+  rg.addColorStop(0.45, `rgba(40,123,255,${0.12 * glow})`);
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.95, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer sleek rounded tile
+  const half = size * 0.66;
+  roundRect(cx - half, cy - half, half * 2, half * 2, size * 0.32);
+  ctx.fillStyle = 'rgba(7, 12, 24, 0.92)';
+  ctx.fill();
+  ctx.strokeStyle = `rgba(53, 216, 255, ${0.5 * drawProg})`;
+  ctx.lineWidth = Math.max(2, size * 0.028);
+  ctx.stroke();
+
+  // Inner dashed base bridge
+  if (drawProg > 0.25) {
+    const p = clamp((drawProg - 0.25) / 0.5);
+    ctx.save();
+    ctx.setLineDash([size * 0.08, size * 0.06]);
+    ctx.strokeStyle = `rgba(40,123,255,${0.75 * p})`;
+    ctx.lineWidth = size * 0.036;
+    ctx.beginPath();
+    ctx.moveTo(left[0], left[1]);
+    ctx.lineTo(lerp(left[0], right[0], p), left[1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Main chevron laser stroke
+  ctx.save();
+  ctx.shadowColor = C.cyan;
+  ctx.shadowBlur = 24 * glow;
+  ctx.strokeStyle = C.cyan;
+  ctx.lineWidth = size * 0.062;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const s1 = clamp(drawProg * 2);
+  ctx.moveTo(left[0], left[1]);
+  ctx.lineTo(lerp(left[0], top[0], s1), lerp(left[1], top[1], s1));
+  if (drawProg > 0.5) {
+    const s2 = clamp((drawProg - 0.5) * 2);
+    ctx.lineTo(lerp(top[0], right[0], s2), lerp(top[1], right[1], s2));
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Pulsing node rings
+  const nodeR = size * 0.095;
+  const nodeProg = easeOutBack(clamp((drawProg - 0.2) / 0.65));
+  if (nodeProg > 0.05) {
+    [
+      [top, C.cyan],
+      [left, C.mint],
+      [right, C.violet],
+    ].forEach(([pt, col]) => {
+      ctx.save();
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 22 * glow;
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], nodeR * nodeProg, 0, Math.PI * 2);
+      ctx.fillStyle = '#070B14';
+      ctx.fill();
+      ctx.lineWidth = size * 0.048;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Center core pulse
+    const pulse = 1 + 0.14 * Math.sin(t * 4.2);
+    ctx.save();
+    ctx.shadowColor = C.cyan;
+    ctx.shadowBlur = 26 * glow;
+    ctx.beginPath();
+    ctx.arc(core[0], core[1], size * 0.068 * nodeProg * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = C.cyan;
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Persistent atmospheric background layer
+function drawAtmosphere(t, intensity = 1) {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Drifting volumetric nebulae
+  const g1 = ctx.createRadialGradient(
+    W * (0.28 + 0.06 * Math.sin(t * 0.25)),
+    H * (0.24 + 0.05 * Math.cos(t * 0.2)),
+    40,
+    W * 0.3, H * 0.3, 980
+  );
+  g1.addColorStop(0, `rgba(40, 123, 255, ${0.22 * intensity})`);
+  g1.addColorStop(0.5, `rgba(18, 35, 78, ${0.09 * intensity})`);
+  g1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(
+    W * (0.78 + 0.05 * Math.cos(t * 0.22)),
+    H * (0.72 + 0.06 * Math.sin(t * 0.28)),
+    40,
+    W * 0.78, H * 0.72, 860
+  );
+  g2.addColorStop(0, `rgba(178, 124, 255, ${0.14 * intensity})`);
+  g2.addColorStop(0.45, `rgba(53, 216, 255, ${0.07 * intensity})`);
+  g2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle architectural grid
+  ctx.save();
+  ctx.strokeStyle = `rgba(53, 216, 255, ${0.045 * intensity})`;
+  ctx.lineWidth = 1;
+  const gridShiftX = (t * 14) % 80;
+  const gridShiftY = (t * 8) % 80;
+  ctx.beginPath();
+  for (let x = -80; x <= W + 80; x += 80) {
+    ctx.moveTo(x + gridShiftX, 0);
+    ctx.lineTo(x + gridShiftX, H);
+  }
+  for (let y = -80; y <= H + 80; y += 80) {
+    ctx.moveTo(0, y + gridShiftY);
+    ctx.lineTo(W, y + gridShiftY);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Floating particles
+  for (const p of PARTICLES) {
+    const py = ((p.y - t * p.speed) % H + H) % H;
+    const px = p.x + Math.sin(t * 0.9 + p.phase) * 18;
+    const twinkle = 0.65 + 0.35 * Math.sin(t * 2.5 + p.phase);
+    ctx.globalAlpha = p.alpha * twinkle * intensity;
+    ctx.fillStyle = p.hue;
+    ctx.beginPath();
+    ctx.arc(px, py, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Soft edge vignette
+  const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(2, 4, 10, 0.72)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// Top-edge cinematic progress hairline & corner brand bug
+function drawChrome(t, totalDur, sceneIdx) {
+  const pct = clamp(t / Math.max(1, totalDur));
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillRect(0, 0, W, 4);
+  const grad = ctx.createLinearGradient(0, 0, W * pct, 0);
+  grad.addColorStop(0, C.cyan);
+  grad.addColorStop(0.6, C.blue);
+  grad.addColorStop(1, C.mint);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W * pct, 4);
+
+  // Subtle corner bug during showcase scenes (S3–S6)
+  if (sceneIdx >= 2 && sceneIdx <= 5) {
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    drawEmblem(76, 62, 46, 1, 0.7, t);
+    ctx.textAlign = 'left';
+    ctx.font = '700 24px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.fillStyle = C.text;
+    ctx.fillText('AI with ', 118, 70);
+    const w1 = ctx.measureText('AI with ').width;
+    ctx.fillStyle = C.cyan;
+    ctx.fillText('Sanket', 118 + w1, 70);
+    ctx.restore();
+  }
+}
+
+// Subtle bottom keynote caption bar
+function drawCaption(text, alpha = 1) {
+  if (!text || alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.9;
+  ctx.font = '500 24px "Inter", "Segoe UI", sans-serif';
+  const maxW = 1480;
+  // Simple clean 1-2 line wrap
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) {
+      lines.push(cur);
+      cur = w;
+    } else cur = test;
+  }
+  if (cur) lines.push(cur);
+  const lh = 34;
+  const bh = lines.length * lh + 26;
+  const bw = Math.min(maxW + 64, Math.max(...lines.map(l => ctx.measureText(l).width)) + 72);
+  const bx = (W - bw) / 2;
+  const by = H - bh - 42;
+  roundRect(bx, by, bw, bh, 16);
+  ctx.fillStyle = 'rgba(5, 9, 18, 0.72)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(53, 216, 255, 0.2)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#E6F0FF';
+  lines.forEach((ln, i) => {
+    ctx.fillText(ln, W / 2, by + 37 + i * lh);
+  });
+  ctx.restore();
+}
+
+// ── SCENE 1: COLD OPEN HOOK ──
+function renderScene1(local, dur, t) {
+  const converge = easeInOutCubic(invLerp(dur * 0.48, dur * 0.95, local));
+
+  // Floating math formulas drifting then converging into center energy core
+  EQUATIONS.forEach((eq, i) => {
+    const angle = (i / EQUATIONS.length) * Math.PI * 2 + local * 0.14;
+    const baseRx = 420 + (i % 3) * 185;
+    const baseRy = 220 + ((i + 1) % 3) * 115;
+    const rx = lerp(baseRx, 0, converge);
+    const ry = lerp(baseRy, 0, converge);
+    const x = W / 2 + Math.cos(angle) * rx;
+    const y = H / 2 + Math.sin(angle) * ry - 25;
+    const fade = easeOutCubic(invLerp(0.1 + i * 0.04, 0.9 + i * 0.04, local)) * (1 - converge * 0.92);
+    if (fade <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = fade * (0.3 + (i % 3) * 0.14);
+    ctx.font = `600 ${20 + (i % 3) * 7}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = i % 3 === 0 ? C.cyan : i % 3 === 1 ? C.violet : '#8CA0C2';
+    ctx.textAlign = 'center';
+    ctx.fillText(eq, x, y);
+    ctx.restore();
+  });
+
+  // Expanding center horizon laser
+  const lineW = easeOutExpo(invLerp(0.05, 1.1, local)) * (1400 * (1 - converge * 0.6));
+  ctx.save();
+  const lg = ctx.createLinearGradient(W / 2 - lineW / 2, 0, W / 2 + lineW / 2, 0);
+  lg.addColorStop(0, 'rgba(53,216,255,0)');
+  lg.addColorStop(0.5, 'rgba(53,216,255,0.95)');
+  lg.addColorStop(1, 'rgba(53,216,255,0)');
+  ctx.strokeStyle = lg;
+  ctx.lineWidth = 2 + converge * 4;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - lineW / 2, H / 2 - 20);
+  ctx.lineTo(W / 2 + lineW / 2, H / 2 - 20);
+  ctx.stroke();
+  ctx.restore();
+
+  // Energy core flare rising into reveal (kept soft behind headline for crisp legibility)
+  if (converge > 0.05) {
+    const r = 40 + converge * 240;
+    const cg = ctx.createRadialGradient(W / 2, H / 2 - 20, 8, W / 2, H / 2 - 20, r);
+    cg.addColorStop(0, `rgba(53,216,255,${converge * 0.36})`);
+    cg.addColorStop(0.45, `rgba(40,123,255,${converge * 0.22})`);
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2 - 20, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Two-beat kinetic headline
+  const beat1 = easeOutExpo(invLerp(0.25, 1.1, local)) * (1 - easeInOutCubic(invLerp(dur * 0.44, dur * 0.56, local)));
+  const beat2 = easeOutExpo(invLerp(dur * 0.52, dur * 0.68, local));
+
+  ctx.textAlign = 'center';
+  if (beat1 > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = beat1;
+    const dy = (1 - beat1) * 34;
+    ctx.font = '700 72px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#E2ECFF';
+    ctx.fillText('Walls of equations', W / 2, H / 2 - 48 + dy);
+    ctx.font = '700 78px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.fillStyle = C.rose;
+    ctx.fillText('make AI hard to remember.', W / 2, H / 2 + 46 + dy);
+    ctx.restore();
+  }
+  if (beat2 > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = beat2;
+    const scale = lerp(0.92, 1.0, beat2);
+    ctx.translate(W / 2, H / 2 - 15);
+    ctx.scale(scale, scale);
+    ctx.font = '600 44px "Inter", "Segoe UI", sans-serif';
+    ctx.fillStyle = C.sub;
+    ctx.fillText('What if you could actually', 0, -48);
+    ctx.font = '700 92px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.shadowColor = C.cyan;
+    ctx.shadowBlur = 32;
+    ctx.fillStyle = C.cyan;
+    ctx.fillText('watch every algorithm think?', 0, 52);
+    ctx.restore();
+  }
+}
+
+// ── SCENE 2: MONUMENTAL BRAND REVEAL ──
+function renderScene2(local, dur, t) {
+  // Shockwave expanding cyan ring
+  const shock = easeOutExpo(invLerp(0, 1.35, local));
+  if (shock < 0.99) {
+    ctx.save();
+    ctx.globalAlpha = (1 - shock) * 0.75;
+    ctx.strokeStyle = C.cyan;
+    ctx.lineWidth = (1 - shock) * 14 + 1;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2 - 90, 90 + shock * 760, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Secondary orbit ring
+  const orbAlpha = easeOutCubic(invLerp(0.35, 1.1, local));
+  ctx.save();
+  ctx.globalAlpha = orbAlpha * 0.3;
+  ctx.strokeStyle = C.cyan;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([12, 14]);
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2 - 92, 260, t * 0.3, t * 0.3 + Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Emblem draws in with laser precision
+  const drawP = easeOutExpo(invLerp(0.05, 1.25, local));
+  drawEmblem(W / 2, H / 2 - 125, 220, drawP, 1.1, t);
+
+  // Monumental brand wordmark
+  const textP = easeOutExpo(invLerp(0.35, 1.15, local));
+  ctx.save();
+  ctx.globalAlpha = textP;
+  ctx.textAlign = 'center';
+  const dy = (1 - textP) * 42;
+  ctx.font = '700 124px "Space Grotesk", "Segoe UI", sans-serif';
+  const aiW = ctx.measureText('AI with ').width;
+  const skW = ctx.measureText('Sanket').width;
+  const startX = W / 2 - (aiW + skW) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.text;
+  ctx.fillText('AI with ', startX, H / 2 + 125 + dy);
+  ctx.shadowColor = C.cyan;
+  ctx.shadowBlur = 36;
+  const skGrad = ctx.createLinearGradient(startX + aiW, 0, startX + aiW + skW, 0);
+  skGrad.addColorStop(0, C.cyan);
+  skGrad.addColorStop(0.55, '#68B4FF');
+  skGrad.addColorStop(1, C.mint);
+  ctx.fillStyle = skGrad;
+  ctx.fillText('Sanket', startX + aiW, H / 2 + 125 + dy);
+  ctx.restore();
+
+  // Crisp glowing subtitle pill
+  const pillP = easeOutBack(invLerp(0.7, 1.45, local));
+  if (pillP > 0.05) {
+    ctx.save();
+    ctx.translate(W / 2, H / 2 + 205);
+    ctx.scale(pillP, pillP);
+    roundRect(-245, -28, 490, 56, 999);
+    ctx.fillStyle = 'rgba(53,216,255,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(53,216,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.fillStyle = C.cyan;
+    ctx.fillText('VISUAL  ML  &  DL  LAB', 0, 8);
+    ctx.restore();
+  }
+}
+
+// ── SCENE 3: 19-ALGORITHM UNIVERSE ──
+function renderScene3(local, dur, t) {
+  const enter = easeOutExpo(invLerp(0, 0.7, local));
+
+  // Left hero counter
+  ctx.save();
+  ctx.globalAlpha = enter;
+  ctx.textAlign = 'left';
+  const countVal = Math.round(lerp(1, 19, easeOutCubic(invLerp(0.1, 1.6, local))));
+  ctx.font = '700 210px "Space Grotesk", "Segoe UI", sans-serif';
+  const ng = ctx.createLinearGradient(110, 260, 420, 480);
+  ng.addColorStop(0, C.cyan);
+  ng.addColorStop(1, C.mint);
+  ctx.fillStyle = ng;
+  ctx.shadowColor = C.cyan;
+  ctx.shadowBlur = 40;
+  ctx.fillText(String(countVal), 110, 470);
+  ctx.shadowBlur = 0;
+
+  ctx.font = '700 46px "Space Grotesk", "Segoe UI", sans-serif';
+  ctx.fillStyle = C.text;
+  ctx.fillText('Core Algorithms.', 116, 548);
+  ctx.fillStyle = C.sub;
+  ctx.fillText('Zero Guesswork.', 116, 606);
+
+  // Track legend pills
+  const legends = [
+    ['Supervised ML', C.cyan, '8'],
+    ['Unsupervised ML', C.mint, '3'],
+    ['DL Foundations', C.amber, '3'],
+    ['DL Architectures', C.violet, '5'],
+  ];
+  legends.forEach(([lbl, col, cnt], i) => {
+    const p = easeOutCubic(invLerp(0.5 + i * 0.12, 1.0 + i * 0.12, local));
+    ctx.globalAlpha = enter * p;
+    const lx = 116 + (i % 2) * 238;
+    const ly = 668 + Math.floor(i / 2) * 58;
+    roundRect(lx, ly, 222, 44, 10);
+    ctx.fillStyle = 'rgba(11,19,36,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = col;
+    ctx.font = '700 17px "JetBrains Mono", monospace';
+    ctx.fillText(cnt, lx + 16, ly + 28);
+    ctx.fillStyle = C.text;
+    ctx.font = '600 15.5px "Inter", sans-serif';
+    ctx.fillText(lbl, lx + 44, ly + 28);
+  });
+  ctx.restore();
+
+  // Right sweeping parallax showcase wall of all 19 algorithm cards
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(680, 110, 1180, 820);
+  ctx.clip();
+
+  const cols = 3;
+  const cw = 360, ch = 122, gapX = 24, gapY = 20;
+  const rowStride = ch + gapY;
+  const loopRows = 8;
+  const totalLoopH = loopRows * rowStride;
+  const scroll = local * 95;
+
+  for (let col = 0; col < cols; col++) {
+    const dir = col === 1 ? -1 : 1;
+    const phase = col * 140;
+    for (let r = 0; r < loopRows; r++) {
+      const alg = ALL_ALGOS[(r + col * 6) % ALL_ALGOS.length];
+      const x = 700 + col * (cw + gapX);
+      const rawY = r * rowStride - scroll * dir + phase;
+      const y = ((rawY % totalLoopH) + totalLoopH) % totalLoopH + 60;
+      if (y > 960) continue;
+      ctx.save();
+      roundRect(x, y, cw, ch, 16);
+      ctx.fillStyle = 'rgba(10, 18, 36, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = alg.col;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Number badge
+      roundRect(x + 18, y + 18, 46, 26, 7);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fill();
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.fillStyle = alg.col;
+      ctx.fillText(alg.n, x + 31, y + 36);
+
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      ctx.fillStyle = C.muted;
+      ctx.fillText(alg.cat.toUpperCase(), x + 76, y + 36);
+
+      ctx.font = '700 22px "Space Grotesk", "Segoe UI", sans-serif';
+      ctx.fillStyle = C.text;
+      ctx.fillText(alg.name, x + 18, y + 84);
+      ctx.restore();
+    }
+  }
+
+  // Soft top/bottom fade masks inside clip
+  const topFade = ctx.createLinearGradient(0, 110, 0, 230);
+  topFade.addColorStop(0, C.bg);
+  topFade.addColorStop(1, 'rgba(4,8,18,0)');
+  ctx.fillStyle = topFade;
+  ctx.fillRect(680, 110, 1180, 120);
+
+  const botFade = ctx.createLinearGradient(0, 810, 0, 930);
+  botFade.addColorStop(0, 'rgba(4,8,18,0)');
+  botFade.addColorStop(1, C.bg);
+  ctx.fillStyle = botFade;
+  ctx.fillRect(680, 810, 1180, 120);
+  ctx.restore();
+}
+
+// ── SCENE 4: LIVE ML IN MOTION (Linear Regression + K-Means Split) ──
+function renderScene4(local, dur, t) {
+  const enter = easeOutExpo(invLerp(0, 0.65, local));
+  ctx.save();
+  ctx.globalAlpha = enter;
+
+  ctx.font = '700 52px "Space Grotesk", "Segoe UI", sans-serif';
+  const s4a = 'Interactive Machine Learning — ';
+  const s4b = 'Live.';
+  const s4wA = ctx.measureText(s4a).width;
+  const s4wB = ctx.measureText(s4b).width;
+  const s4x = W / 2 - (s4wA + s4wB) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.text;
+  ctx.fillText(s4a, s4x, 154);
+  ctx.fillStyle = C.cyan;
+  ctx.fillText(s4b, s4x + s4wA, 154);
+
+  // LEFT CARD: Linear Regression with shrinking squared error boxes!
+  const lx = 110, ly = 210, pw = 815, ph = 640;
+  roundRect(lx, ly, pw, ph, 24);
+  ctx.fillStyle = C.card;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(53,216,255,0.42)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.cyan;
+  ctx.fillText('01 · LINEAR REGRESSION (GRADIENT DESCENT)', lx + 30, ly + 46);
+
+  const fit = easeInOutCubic(invLerp(0.4, Math.min(dur - 1.2, 5.2), local));
+  const wCur = lerp(-0.55, 0.68, fit);
+  const bCur = lerp(1.3, 0.25, fit);
+
+  const pxL = (x) => lx + 46 + ((x + 4.8) / 9.6) * (pw - 92);
+  const pyL = (y) => ly + ph - 90 - ((y + 3.8) / 7.8) * (ph - 185);
+
+  // Sub-grid
+  ctx.strokeStyle = 'rgba(53,216,255,0.08)';
+  ctx.lineWidth = 1;
+  for (let gx = -4; gx <= 4; gx += 2) {
+    ctx.beginPath(); ctx.moveTo(pxL(gx), ly + 74); ctx.lineTo(pxL(gx), ly + ph - 90); ctx.stroke();
+  }
+  for (let gy = -2; gy <= 2; gy += 2) {
+    ctx.beginPath(); ctx.moveTo(lx + 46, pyL(gy)); ctx.lineTo(lx + pw - 46, pyL(gy)); ctx.stroke();
+  }
+
+  // Residual boxes + MSE calc
+  let mse = 0;
+  for (const [x, y] of LR_PTS) {
+    const yh = wCur * x + bCur;
+    mse += (yh - y) ** 2;
+    const x0 = pxL(x), y0 = pyL(y), y1 = pyL(yh);
+    const side = Math.abs(y1 - y0);
+    ctx.fillStyle = 'rgba(255,77,106,0.16)';
+    ctx.strokeStyle = 'rgba(255,77,106,0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(x0, Math.min(y0, y1), side * (x > 0 ? -1 : 1), side);
+    ctx.strokeRect(x0, Math.min(y0, y1), side * (x > 0 ? -1 : 1), side);
+  }
+  mse /= LR_PTS.length;
+
+  // Regression line
+  ctx.save();
+  ctx.shadowColor = C.cyan;
+  ctx.shadowBlur = 20;
+  ctx.strokeStyle = C.cyan;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(pxL(-4.6), pyL(wCur * -4.6 + bCur));
+  ctx.lineTo(pxL(4.6), pyL(wCur * 4.6 + bCur));
+  ctx.stroke();
+  ctx.restore();
+
+  // Dots
+  for (const [x, y] of LR_PTS) {
+    ctx.beginPath();
+    ctx.arc(pxL(x), pyL(y), 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#070C17';
+    ctx.fill();
+    ctx.strokeStyle = '#7CE8FF';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+  }
+
+  // Bottom readout strip
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.rose;
+  ctx.fillText(`MSE  ${mse.toFixed(3)}`, lx + 34, ly + ph - 32);
+  ctx.fillStyle = C.mint;
+  const r2 = clamp(1 - mse / 3.2, -0.5, 0.99);
+  ctx.fillText(`R²  ${r2.toFixed(3)}`, lx + 270, ly + ph - 32);
+  ctx.fillStyle = C.cyan;
+  ctx.fillText(`ŷ = ${wCur.toFixed(2)}x + ${bCur.toFixed(2)}`, lx + 500, ly + ph - 32);
+
+  // RIGHT CARD: K-Means Clustering & Voronoi Halos
+  const rx = 995, ry = 210;
+  roundRect(rx, ry, pw, ph, 24);
+  ctx.fillStyle = C.card;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(34,229,168,0.42)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.mint;
+  ctx.fillText('09 · K-MEANS CLUSTERING (LLOYD STEP)', rx + 30, ry + 46);
+
+  const pxK = (x) => rx + 46 + ((x + 4.5) / 9.0) * (pw - 92);
+  const pyK = (y) => ry + ph - 90 - ((y + 3.8) / 7.8) * (ph - 185);
+  const kCols = [C.cyan, C.rose, C.mint];
+  const targets = [[-2.45, 2.12], [2.62, 2.22], [0.15, -2.13]];
+  const starts = [[-0.5, 0.3], [0.4, 0.2], [0.1, 0.9]];
+  const kp = easeInOutCubic(invLerp(0.35, Math.min(dur - 1.2, 4.8), local));
+
+  const cents = targets.map((tg, i) => [lerp(starts[i][0], tg[0], kp), lerp(starts[i][1], tg[1], kp)]);
+
+  // Soft radial cluster halos
+  cents.forEach(([cx, cy], i) => {
+    const g = ctx.createRadialGradient(pxK(cx), pyK(cy), 8, pxK(cx), pyK(cy), 210);
+    g.addColorStop(0, i === 0 ? 'rgba(53,216,255,0.22)' : i === 1 ? 'rgba(255,77,106,0.22)' : 'rgba(34,229,168,0.22)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(pxK(cx), pyK(cy), 210, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Connector lines & points
+  KM_PTS.forEach(([x, y, cl]) => {
+    const [cx, cy] = cents[cl];
+    ctx.strokeStyle = kCols[cl];
+    ctx.globalAlpha = 0.28 * kp;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(pxK(x), pyK(y));
+    ctx.lineTo(pxK(cx), pyK(cy));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.beginPath();
+    ctx.arc(pxK(x), pyK(y), 8, 0, Math.PI * 2);
+    ctx.fillStyle = kp > 0.25 ? kCols[cl] : '#7B90B4';
+    ctx.fill();
+    ctx.strokeStyle = '#070C17';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // Trails & glowing centroids
+  cents.forEach(([cx, cy], i) => {
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = kCols[i];
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(pxK(starts[i][0]), pyK(starts[i][1]));
+    ctx.lineTo(pxK(cx), pyK(cy));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.shadowColor = kCols[i];
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.arc(pxK(cx), pyK(cy), 16, 0, Math.PI * 2);
+    ctx.fillStyle = '#070C17';
+    ctx.fill();
+    ctx.lineWidth = 4.2;
+    ctx.strokeStyle = kCols[i];
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pxK(cx), pyK(cy), 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.mint;
+  ctx.fillText(`WCSS  ${lerp(184.6, 11.4, kp).toFixed(1)}`, rx + 34, ry + ph - 32);
+  ctx.fillStyle = C.amber;
+  ctx.fillText(`K = 3`, rx + 290, ry + ph - 32);
+  ctx.fillStyle = C.text;
+  ctx.fillText(kp > 0.85 ? 'CONVERGED ✓' : 'ITERATING...', rx + 510, ry + ph - 32);
+
+  ctx.restore();
+}
+
+// ── SCENE 5: DEEP LEARNING & TRANSFORMERS ──
+function renderScene5(local, dur, t) {
+  const enter = easeOutExpo(invLerp(0, 0.65, local));
+  ctx.save();
+  ctx.globalAlpha = enter;
+
+  ctx.font = '700 52px "Space Grotesk", "Segoe UI", sans-serif';
+  const s5a = 'From Loss Landscapes to ';
+  const s5b = 'Self-Attention.';
+  const s5wA = ctx.measureText(s5a).width;
+  const s5wB = ctx.measureText(s5b).width;
+  const s5x = W / 2 - (s5wA + s5wB) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.text;
+  ctx.fillText(s5a, s5x, 154);
+  ctx.fillStyle = C.violet;
+  ctx.fillText(s5b, s5x + s5wA, 154);
+
+  // LEFT PANEL: Live Transformer Self-Attention Arcs
+  const ax = 110, ay = 210, aw = 1000, ah = 640;
+  roundRect(ax, ay, aw, ah, 24);
+  ctx.fillStyle = C.card;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(178,124,255,0.48)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.violet;
+  ctx.fillText('17 · TRANSFORMER SELF-ATTENTION  ·  HEAD: COREFERENCE', ax + 32, ay + 46);
+
+  const tokens = ['The', 'animal', 'crossed', 'the', 'road', 'because', 'it', 'was', 'tired'];
+  const weights = [0.02, 0.62, 0.04, 0.01, 0.06, 0.04, 0.09, 0.03, 0.09];
+  const tx = tokens.map((_, i) => ax + 82 + (i / (tokens.length - 1)) * (aw - 164));
+  const ty = ay + 356;
+
+  // Sweep active arc reveal
+  const arcP = easeOutExpo(invLerp(0.35, 2.2, local));
+  weights.forEach((wt, i) => {
+    const x1 = tx[6], x2 = tx[i];
+    const dist = Math.abs(x2 - x1);
+    const arcH = i === 6 ? 60 : Math.min(220, 62 + dist * 0.34);
+    const mid = (x1 + x2) / 2;
+    ctx.save();
+    ctx.strokeStyle = i === 1 ? C.cyan : C.violet;
+    ctx.shadowColor = i === 1 ? C.cyan : C.violet;
+    ctx.shadowBlur = i === 1 ? 26 : 10;
+    ctx.lineWidth = (2 + wt * 14) * arcP;
+    ctx.globalAlpha = Math.min(1, (0.18 + wt * 1.35) * arcP);
+    ctx.beginPath();
+    if (i === 6) {
+      ctx.moveTo(x1 - 12, ty - 26);
+      ctx.bezierCurveTo(x1 - 36, ty - 110, x1 + 36, ty - 110, x1 + 12, ty - 26);
+    } else {
+      ctx.moveTo(x1, ty - 26);
+      ctx.quadraticCurveTo(mid, ty - 26 - arcH * 1.5, x2, ty - 26);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Glowing pulse dot flying from "it" to "animal"
+  const flyU = (local * 0.55) % 1;
+  const qx = lerp(lerp(tx[6], (tx[6] + tx[1]) / 2, flyU), lerp((tx[6] + tx[1]) / 2, tx[1], flyU), flyU);
+  const peakY = ty - 26 - Math.min(220, 62 + Math.abs(tx[6] - tx[1]) * 0.34) * 1.5;
+  const qy = lerp(lerp(ty - 26, peakY, flyU), lerp(peakY, ty - 26, flyU), flyU);
+  ctx.save();
+  ctx.shadowColor = C.cyan;
+  ctx.shadowBlur = 22;
+  ctx.beginPath();
+  ctx.arc(qx, qy, 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.restore();
+
+  // Token chips
+  tokens.forEach((tok, i) => {
+    const isQ = i === 6;
+    const isTarget = i === 1;
+    roundRect(tx[i] - 45, ty - 24, 90, 48, 12);
+    ctx.fillStyle = isQ ? C.violet : isTarget ? 'rgba(53,216,255,0.22)' : '#0F1A33';
+    ctx.fill();
+    ctx.strokeStyle = isQ ? '#FFFFFF' : isTarget ? C.cyan : 'rgba(148,163,184,0.28)';
+    ctx.lineWidth = isQ || isTarget ? 2.5 : 1.2;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '700 17px "Inter", sans-serif';
+    ctx.fillStyle = isQ ? '#050912' : '#F4F8FF';
+    ctx.fillText(tok, tx[i], ty + 6);
+    ctx.font = '700 15px "JetBrains Mono", monospace';
+    ctx.fillStyle = isTarget ? C.cyan : C.muted;
+    ctx.fillText(`${Math.round(weights[i] * 100)}%`, tx[i], ty + 52);
+  });
+
+  // Mini equation + heatmap strip inside Attention card
+  ctx.textAlign = 'left';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.text;
+  ctx.fillText('Attention(Q, K, V) = softmax( QKᵀ / √dₖ ) · V', ax + 34, ay + 512);
+
+  // Clean animated weight bars
+  tokens.forEach((tok, i) => {
+    const bx = ax + 34 + i * 104;
+    const bh = weights[i] * 120 * arcP;
+    roundRect(bx, ay + 595 - bh, 78, Math.max(8, bh), 6);
+    ctx.fillStyle = i === 1 ? C.cyan : i === 6 ? C.violet : 'rgba(148,163,184,0.25)';
+    ctx.fill();
+  });
+
+  // RIGHT PANEL: Optimizer Race on 2D Loss Ravine
+  const ox = 1140, oy = 210, ow = 670, oh = 640;
+  roundRect(ox, oy, ow, oh, 24);
+  ctx.fillStyle = C.card;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,181,71,0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.amber;
+  ctx.fillText('14 · OPTIMIZERS RACE', ox + 30, oy + 46);
+
+  // Contour ellipses
+  const cxO = ox + ow / 2 + 40, cyO = oy + oh / 2 + 12;
+  for (let r = 1; r <= 7; r++) {
+    ctx.strokeStyle = `rgba(53,216,255,${0.28 - r * 0.03})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(cxO, cyO, r * 44, r * 26, -0.18, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.font = '700 32px sans-serif';
+  ctx.fillStyle = C.mint;
+  ctx.textAlign = 'center';
+  ctx.fillText('★', cxO, cyO + 11);
+
+  const raceP = clamp(invLerp(0.3, Math.min(dur - 0.8, 5.2), local));
+  const paths = [
+    { name: 'SGD', col: C.rose, fn: u => [lerp(ox + 95, cxO - 110, u), cyO + Math.sin(u * 26) * (1 - u * 0.5) * 140] },
+    { name: 'Momentum', col: C.amber, fn: u => [lerp(ox + 95, cxO - 15, easeOutCubic(u)), cyO + Math.sin(u * 10) * (1 - u) * 115] },
+    { name: 'Adam', col: C.cyan, fn: u => [lerp(ox + 95, cxO, easeOutExpo(u)), lerp(oy + 180, cyO, easeOutExpo(u))] },
+  ];
+  paths.forEach((opt) => {
+    ctx.save();
+    ctx.strokeStyle = opt.col;
+    ctx.shadowColor = opt.col;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    const steps = 60;
+    for (let s = 0; s <= steps; s++) {
+      const u = (s / steps) * raceP;
+      const [px, py] = opt.fn(u);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    const [hx, hy] = opt.fn(raceP);
+    ctx.beginPath();
+    ctx.arc(hx, hy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = opt.col;
+    ctx.fill();
+    ctx.strokeStyle = '#070C17';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Legend row
+  ctx.textAlign = 'left';
+  paths.forEach((opt, i) => {
+    ctx.fillStyle = opt.col;
+    ctx.beginPath();
+    ctx.arc(ox + 44 + i * 195, oy + oh - 42, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillStyle = C.text;
+    ctx.fillText(opt.name, ox + 60 + i * 195, oy + oh - 36);
+  });
+
+  ctx.restore();
+}
+
+// ── SCENE 6: COMPLETE DEPTH STACK (4 Bento Pillars) ──
+function renderScene6(local, dur, t) {
+  const headP = easeOutExpo(invLerp(0, 0.7, local));
+  ctx.save();
+  ctx.globalAlpha = headP;
+  ctx.textAlign = 'center';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.cyan;
+  ctx.fillText('EVERY SINGLE ALGORITHM INCLUDES', W / 2, 180);
+  ctx.font = '700 66px "Space Grotesk", "Segoe UI", sans-serif';
+  ctx.fillStyle = C.text;
+  ctx.fillText('Built for Deep Visual Mastery.', W / 2, 260);
+  ctx.restore();
+
+  const pillars = [
+    { num: '01', title: 'Live Canvas Labs', desc: '60 FPS real math simulations.\nClick, drag & tweak live.', col: C.cyan, badge: 'INTERACTIVE' },
+    { num: '02', title: 'Real KaTeX Math', desc: 'Exact derivations, losses,\nand gradients typeset crisp.', col: C.violet, badge: '∑ FORMULAS' },
+    { num: '03', title: 'Scratch Python', desc: 'Clean NumPy implementations\nwith one-click copy.', col: C.mint, badge: '</> CODE' },
+    { num: '04', title: 'Mastery Tracker', desc: 'Check off all 19 labs with\ninstant Ctrl+K search.', col: C.amber, badge: '19 / 19' },
+  ];
+
+  const cw = 390, ch = 410, gap = 34;
+  const totalW = pillars.length * cw + (pillars.length - 1) * gap;
+  const startX = (W - totalW) / 2;
+
+  pillars.forEach((p, i) => {
+    const prog = easeOutBack(invLerp(0.25 + i * 0.22, 0.95 + i * 0.22, local));
+    if (prog <= 0.02) return;
+    const x = startX + i * (cw + gap);
+    const y = 345 + (1 - prog) * 60;
+    ctx.save();
+    ctx.globalAlpha = clamp(prog);
+    roundRect(x, y, cw, ch, 24);
+    ctx.fillStyle = 'rgba(11, 19, 38, 0.9)';
+    ctx.fill();
+    ctx.strokeStyle = p.col;
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = p.col;
+    ctx.shadowBlur = 18;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Top accent bar
+    roundRect(x + 28, y + 32, 130, 32, 999);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fill();
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.fillStyle = p.col;
+    ctx.fillText(p.badge, x + 46, y + 53);
+
+    // Huge ghost index
+    ctx.font = '700 92px "Space Grotesk", sans-serif';
+    ctx.fillStyle = p.col;
+    ctx.globalAlpha = clamp(prog) * 0.2;
+    ctx.fillText(p.num, x + 28, y + 170);
+    ctx.globalAlpha = clamp(prog);
+
+    ctx.font = '700 34px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.fillStyle = C.text;
+    ctx.fillText(p.title, x + 28, y + 236);
+
+    ctx.font = '500 22px "Inter", sans-serif';
+    ctx.fillStyle = C.sub;
+    p.desc.split('\n').forEach((ln, li) => {
+      ctx.fillText(ln, x + 28, y + 292 + li * 34);
+    });
+
+    // Bottom live bar
+    const barW = (cw - 56) * clamp(invLerp(0.6 + i * 0.2, 2.0 + i * 0.2, local));
+    roundRect(x + 28, y + ch - 46, cw - 56, 8, 99);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    roundRect(x + 28, y + ch - 46, Math.max(8, barW), 8, 99);
+    ctx.fillStyle = p.col;
+    ctx.fill();
+
+    ctx.restore();
+  });
+}
+
+// ── SCENE 7: ICONIC FINALE & CTA ──
+function renderScene7(local, dur, t) {
+  // Expanding dual radiant rings
+  for (let r = 0; r < 2; r++) {
+    const p = ((local * 0.35 + r * 0.5) % 1);
+    ctx.save();
+    ctx.globalAlpha = (1 - p) * 0.28;
+    ctx.strokeStyle = r === 0 ? C.cyan : C.mint;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2 - 120, 140 + p * 540, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const reveal = easeOutExpo(invLerp(0, 0.9, local));
+  drawEmblem(W / 2, H / 2 - 155, 190, clamp(0.4 + reveal * 0.6), 1.15, t);
+
+  ctx.save();
+  ctx.globalAlpha = reveal;
+  ctx.font = '700 112px "Space Grotesk", "Segoe UI", sans-serif';
+  const aiW = ctx.measureText('AI with ').width;
+  const skW = ctx.measureText('Sanket').width;
+  const sx = W / 2 - (aiW + skW) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.text;
+  ctx.fillText('AI with ', sx, H / 2 + 78);
+  const gr = ctx.createLinearGradient(sx + aiW, 0, sx + aiW + skW, 0);
+  gr.addColorStop(0, C.cyan);
+  gr.addColorStop(0.5, '#68B4FF');
+  gr.addColorStop(1, C.mint);
+  ctx.shadowColor = C.cyan;
+  ctx.shadowBlur = 32;
+  ctx.fillStyle = gr;
+  ctx.fillText('Sanket', sx + aiW, H / 2 + 78);
+  ctx.restore();
+
+  const tagP = easeOutCubic(invLerp(0.4, 1.15, local));
+  ctx.save();
+  ctx.globalAlpha = tagP;
+  ctx.textAlign = 'center';
+  ctx.font = '700 32px "JetBrains Mono", monospace';
+  ctx.fillStyle = C.sub;
+  ctx.fillText('STOP MEMORIZING AI.   START SEEING IT.', W / 2, H / 2 + 148);
+  ctx.restore();
+
+  // Glowing Launch CTA Pill
+  const ctaP = easeOutBack(invLerp(0.85, 1.65, local));
+  if (ctaP > 0.05) {
+    const pulse = 1 + 0.025 * Math.sin(t * 4.5);
+    ctx.save();
+    ctx.translate(W / 2, H / 2 + 245);
+    ctx.scale(ctaP * pulse, ctaP * pulse);
+    roundRect(-295, -42, 590, 84, 999);
+    const cg = ctx.createLinearGradient(-295, 0, 295, 0);
+    cg.addColorStop(0, C.cyan);
+    cg.addColorStop(1, C.blue);
+    ctx.shadowColor = C.cyan;
+    ctx.shadowBlur = 38;
+    ctx.fillStyle = cg;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.textAlign = 'center';
+    ctx.font = '700 28px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#040812';
+    ctx.fillText('LAUNCH THE VISUAL LAB  →', 0, 10);
+    ctx.restore();
+  }
+
+  // Smooth fade-to-obsidian on very last 0.8s
+  const fadeOut = easeInOutCubic(invLerp(dur - 0.85, dur, local));
+  if (fadeOut > 0.01) {
+    ctx.fillStyle = `rgba(4, 7, 14, ${fadeOut})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+window.TIMELINE = { total_duration: 45, scenes: [] };
+
+window.renderAt = function(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+
+  const tl = window.TIMELINE;
+  const scenes = tl.scenes || [];
+  let activeIdx = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    if (t >= scenes[i].start) activeIdx = i;
+  }
+  const sc = scenes[activeIdx] || { id: 's1_hook', start: 0, end: 8, voice_start: 0.4, voice_dur: 6, text: '' };
+  const local = Math.max(0, t - sc.start);
+  const dur = Math.max(0.5, sc.end - sc.start);
+
+  drawAtmosphere(t, sc.id === 's1_hook' ? 0.72 : 1.0);
+
+  if (sc.id === 's1_hook') renderScene1(local, dur, t);
+  else if (sc.id === 's2_reveal') renderScene2(local, dur, t);
+  else if (sc.id === 's3_universe') renderScene3(local, dur, t);
+  else if (sc.id === 's4_ml') renderScene4(local, dur, t);
+  else if (sc.id === 's5_dl') renderScene5(local, dur, t);
+  else if (sc.id === 's6_stack') renderScene6(local, dur, t);
+  else renderScene7(local, dur, t);
+
+  // Subtle cross-dip between scenes
+  const inFade = invLerp(0, 0.28, local);
+  const outFade = sc.id === 's7_finale' ? 1 : 1 - invLerp(dur - 0.24, dur, local);
+  const dip = 1 - Math.min(inFade, outFade);
+  if (dip > 0.01) {
+    ctx.fillStyle = `rgba(4, 7, 14, ${dip * 0.9})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Keynote lower-third captions (except during S2 pure brand reveal & S7 finale tail)
+  if (sc.id !== 's2_reveal' && sc.id !== 's7_finale') {
+    const capA = Math.min(invLerp(sc.voice_start - 0.1, sc.voice_start + 0.25, t), 1 - invLerp(sc.end - 0.4, sc.end, t));
+    drawCaption(sc.text, capA);
+  }
+
+  drawChrome(t, tl.total_duration || 45, activeIdx);
+};
+
+// Initial idle render
+window.renderAt(0);
+</script>
+</body>
+</html>

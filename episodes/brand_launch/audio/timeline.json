@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "title": "AI with Sanket \u2014 Brand Launch",
+    "output_filename": "AI_With_Sanket_Brand_Launch.mp4",
+    "width": 1920,
+    "height": 1080,
+    "voice_id": "en-IN-PrabhatNeural"
+  },
+  "fps": 30,
+  "total_duration": 78.1261,
+  "total_frames": 2344,
+  "scenes": [
+    {
+      "id": "s1_hook",
+      "start": 0.0,
+      "voice_start": 0.45,
+      "voice_dur": 9.5055,
+      "end": 10.5055,
+      "text": "Most people learn AI from walls of equations, and forget everything the next day. What if you could actually watch every algorithm think?"
+    },
+    {
+      "id": "s2_reveal",
+      "start": 10.5055,
+      "voice_start": 10.7555,
+      "voice_dur": 9.0027,
+      "end": 20.3082,
+      "text": "Introducing AI with Sanket. The interactive visual lab built to make Machine Learning and Deep Learning click, permanently."
+    },
+    {
+      "id": "s3_universe",
+      "start": 20.3082,
+      "voice_start": 20.5282,
+      "voice_dur": 10.1254,
+      "end": 31.1036,
+      "text": "Nineteen core algorithms. From Linear Regression and Random Forests, all the way to CNNs, LSTMs, Transformers, and GANs."
+    },
+    {
+      "id": "s4_ml",
+      "start": 31.1036,
+      "voice_start": 31.3236,
+      "voice_dur": 11.429,
+      "end": 43.2025,
+      "text": "Drag points live. Watch residual errors shrink in real time. Tweak kernels, centroids, and tree depth, and see the math bend right in front of you."
+    },
+    {
+      "id": "s5_dl",
+      "start": 43.2025,
+      "voice_start": 43.4225,
+      "voice_dur": 12.3455,
+      "end": 56.268,
+      "text": "Train neural networks directly in your browser. Race Adam against SGD across loss landscapes. And watch Transformer self-attention connect every single word."
+    },
+    {
+      "id": "s6_stack",
+      "start": 56.268,
+      "voice_start": 56.488,
+      "voice_dur": 10.204,
+      "end": 67.1921,
+      "text": "Every lab pairs visual intuition with real KaTeX equations, clean from-scratch Python code, and mastery tracking, running instantly with zero setup."
+    },
+    {
+      "id": "s7_finale",
+      "start": 67.1921,
+      "voice_start": 67.4421,
+      "voice_dur": 9.034,
+      "end": 78.1261,
+      "text": "Stop memorizing AI. Start seeing it. Welcome to AI with Sanket. Launch the visual lab today."
+    }
+  ]
+}

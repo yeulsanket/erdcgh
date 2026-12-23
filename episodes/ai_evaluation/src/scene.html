@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, initial-scale=1.0" />
+<title>AI WITH SANKET — Evaluation of AI (3D Cartoon)</title>
+<style>
+  :root {
+    --bg-black: #070B14;
+    --bg-navy: #101B32;
+    --blue: #287BFF;
+    --cyan: #35D8FF;
+    --white: #FFFFFF;
+    --red: #FF4D6A;
+    --amber: #FFB020;
+    --green: #22E5A8;
+    --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Consolas", "Cascadia Code", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: var(--bg-black); color: var(--white);
+    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+  }
+  #viewport { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg-black); }
+  #camera { position: absolute; inset: 0; transform-origin: center center; will-change: transform; }
+  #bg-arena {
+    position: absolute; inset: -40px; width: 1160px; height: 2000px;
+    object-fit: cover; opacity: 0.62;
+    filter: saturate(1.18) contrast(1.06) brightness(0.76);
+  }
+  #bg-vignette {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 34%, rgba(40,123,255,0.20) 0%, rgba(16,27,50,0.42) 48%, rgba(7,11,20,0.92) 88%),
+      linear-gradient(180deg, rgba(7,11,20,0.72) 0%, rgba(7,11,20,0.14) 28%, rgba(7,11,20,0.45) 70%, rgba(7,11,20,0.95) 100%);
+  }
+  #light-beam {
+    position: absolute; width: 640px; height: 2200px; top: -140px; left: 220px;
+    background: linear-gradient(90deg, transparent 0%, rgba(53,216,255,0.08) 50%, transparent 100%);
+    transform: rotate(20deg); pointer-events: none;
+  }
+  #particles-canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; pointer-events: none; }
+  #grain {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.035;
+    background-image: radial-gradient(rgba(255,255,255,0.7) 1px, transparent 0);
+    background-size: 3px 3px; mix-blend-mode: screen;
+  }
+  /* Top progress bar & brand chrome */
+  #progress-track { position: absolute; top: 0; left: 0; right: 0; height: 8px; background: rgba(255,255,255,0.08); z-index: 60; }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow: 0 0 18px rgba(53,216,255,0.9); }
+  #top-bar {
+    position: absolute; top: 56px; left: 56px; right: 56px; height: 76px;
+    display: flex; align-items: center; justify-content: space-between; z-index: 50;
+  }
+  .brand-chip {
+    display: flex; align-items: center; gap: 14px; padding: 10px 22px 10px 12px;
+    border-radius: 999px; background: rgba(10,18,36,0.82);
+    border: 1.5px solid rgba(53,216,255,0.40);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.42);
+  }
+  .brand-logo-svg { width: 42px; height: 42px; display: block; }
+  .brand-text { font-size: 24px; font-weight: 800; letter-spacing: 2.2px; color: var(--white); }
+  .brand-text span { color: var(--cyan); }
+  .eq-bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; margin-left: 4px; }
+  .eq-bar { width: 4px; border-radius: 4px; background: linear-gradient(180deg, var(--cyan), var(--blue)); height: 6px; }
+  #act-pill {
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(40,123,255,0.22); border: 1.5px solid rgba(53,216,255,0.50);
+    font-size: 20px; font-weight: 700; letter-spacing: 1.6px; color: var(--cyan); text-transform: uppercase;
+  }
+
+  /* Stage */
+  #stage { position: absolute; left: 0; top: 148px; width: 1080px; height: 1240px; z-index: 20; }
+  .scene { position: absolute; inset: 0; display: none; overflow: visible; }
+  .scene.active { display: block; }
+
+  .headline-box { position: absolute; left: 52px; right: 52px; top: 20px; text-align: center; }
+  .kicker {
+    display: inline-block; padding: 7px 22px; border-radius: 999px;
+    background: rgba(40,123,255,0.22); border: 1.5px solid rgba(53,216,255,0.55);
+    color: var(--cyan); font-size: 22px; font-weight: 800; letter-spacing: 2.4px;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  .headline {
+    font-size: 74px; font-weight: 900; line-height: 1.02; letter-spacing: -0.5px;
+    text-transform: uppercase;
+    text-shadow: 0 8px 34px rgba(7,11,20,0.88), 0 0 40px rgba(40,123,255,0.38);
+  }
+  .headline .accent { color: var(--cyan); text-shadow: 0 0 34px rgba(53,216,255,0.65); }
+  .headline .danger { color: var(--red); text-shadow: 0 0 34px rgba(255,77,106,0.65); }
+  .headline .ok { color: var(--green); text-shadow: 0 0 34px rgba(34,229,168,0.6); }
+  .subhead { margin-top: 12px; font-size: 29px; font-weight: 600; color: rgba(255,255,255,0.86); }
+
+  /* Glossy 3D-cartoon rounded glass card */
+  .card3d {
+    background: linear-gradient(160deg, rgba(20,35,66,0.94) 0%, rgba(9,15,28,0.95) 100%);
+    border: 2.5px solid rgba(53,216,255,0.44);
+    border-radius: 32px;
+    box-shadow:
+      0 22px 54px rgba(0,0,0,0.60),
+      inset 0 2px 0 rgba(255,255,255,0.18),
+      inset 0 -6px 14px rgba(0,0,0,0.35);
+  }
+  /* Crisp 3D character card (rounded soft pedestal frame preserves EVERY glossy CGI pixel!) */
+  .char3d-frame {
+    position: absolute; border-radius: 42px; overflow: hidden;
+    background: #070B14;
+    border: 3.5px solid rgba(53,216,255,0.68);
+    box-shadow: 0 28px 65px rgba(0,0,0,0.70), 0 0 48px rgba(40,123,255,0.42);
+  }
+  .char3d-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .char-lbl {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    padding: 6px 20px; border-radius: 999px; white-space: nowrap;
+    background: rgba(7,11,20,0.88); border: 1.5px solid rgba(53,216,255,0.65);
+    font-size: 20px; font-weight: 800; letter-spacing: 1.4px; color: var(--cyan);
+  }
+
+  /* Soft radial-feathered floating 3D sprite (zero missing dark pixels!) */
+  .sprite3d {
+    position: absolute; transform-origin: center center; pointer-events: none;
+  }
+  .sprite3d img {
+    width: 100%; display: block;
+    border-radius: 50%;
+    mask-image: radial-gradient(circle at 50% 49%, #000 56%, rgba(0,0,0,0.85) 68%, transparent 94%);
+    -webkit-mask-image: radial-gradient(circle at 50% 49%, #000 56%, rgba(0,0,0,0.85) 68%, transparent 94%);
+    filter: drop-shadow(0 0 28px rgba(53,216,255,0.36));
+  }
+
+  /* Flashes */
+  #flash-overlay { position: absolute; inset: 0; background: radial-gradient(circle at 58% 45%, rgba(255,77,106,0.52), transparent 65%); opacity: 0; pointer-events: none; z-index: 40; }
+  #shockwave-overlay { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(53,216,255,0.52), transparent 60%); opacity: 0; pointer-events: none; z-index: 40; }
+
+  /* Instagram-safe Subtitle Band */
+  #subtitle-zone {
+    position: absolute; left: 58px; right: 58px; top: 1418px; height: 200px;
+    display: flex; align-items: center; justify-content: center; z-index: 55; pointer-events: none;
+  }
+  #subtitle-box {
+    max-width: 965px; padding: 20px 30px; border-radius: 26px;
+    background: rgba(7,11,20,0.90); border: 1.5px solid rgba(53,216,255,0.36);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.68);
+    text-align: center; font-size: 39px; font-weight: 800; line-height: 1.28;
+    color: var(--white); text-wrap: balance;
+  }
+  #subtitle-box .kw {
+    color: var(--cyan); background: rgba(40,123,255,0.25);
+    border: 1.5px solid rgba(53,216,255,0.52); padding: 1px 12px; border-radius: 12px;
+    text-shadow: 0 0 18px rgba(53,216,255,0.6); display: inline-block; line-height: 1.15;
+  }
+  #bottom-mark {
+    position: absolute; bottom: 84px; left: 0; right: 0; text-align: center;
+    font-size: 20px; font-weight: 700; letter-spacing: 3.4px; color: rgba(255,255,255,0.34); z-index: 45;
+  }
+
+  /* Helper rows */
+  .quiz-pill {
+    padding: 16px 26px; border-radius: 22px; font-size: 28px; font-weight: 800;
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+  }
+  .warn-chip {
+    padding: 20px 26px; border-radius: 24px;
+    background: linear-gradient(155deg, rgba(64,14,28,0.95), rgba(20,8,16,0.96));
+    border: 2.5px solid var(--red); color: #FFD2DB;
+    font-size: 29px; font-weight: 900; display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 14px 36px rgba(255,77,106,0.28);
+  }
+  .exam-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px; border-radius: 20px; margin-bottom: 14px;
+    background: rgba(7,11,20,0.68); border: 1.5px solid rgba(53,216,255,0.26);
+    font-size: 26px; font-weight: 700;
+  }
+  .check-tile {
+    padding: 26px 26px; border-radius: 28px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="camera">
+    <img id="bg-arena" src="../assets/images/ep2_bg_lab_3d.jpg" alt="" />
+    <div id="bg-vignette"></div>
+    <div id="light-beam"></div>
+    <canvas id="particles-canvas" width="1080" height="1920"></canvas>
+
+    <div id="stage">
+
+      <!-- ============ SCENE 1: HOOK ============ -->
+      <div class="scene" id="scene-s1_hook">
+        <div class="headline-box">
+          <div class="kicker">3D AI TESTING STORY</div>
+          <div class="headline" id="s1-title">3 EASY DEMOS = <span class="ok">GENIUS?</span></div>
+          <div class="subhead" id="s1-sub">Wait until a real user tries it...</div>
+        </div>
+
+        <!-- Arjun portrait -->
+        <div class="char3d-frame" id="s1-arjun" style="left:58px; top:380px; width:400px; height:520px;">
+          <img id="s1-arjun-h" src="../../../assets/images/char_arjun.jpg" style="object-position:center 14%;" alt="Arjun"/>
+          <img id="s1-arjun-s" src="../../../assets/images/char_arjun_shock.jpg" style="position:absolute; inset:0; opacity:0; object-position:center 14%;" alt="Arjun shocked"/>
+          <div class="char-lbl" id="s1-arjun-lbl">ARJUN • BUILDER</div>
+        </div>
+
+        <!-- 3D Cartoon Bolt (swaps happy thumbs-up → oops!) -->
+        <div class="char3d-frame" id="s1-bolt-card" style="right:58px; top:380px; width:510px; height:520px; border-color:var(--green);">
+          <img id="s1-bolt-ok" src="../assets/images/ep2_bolt_exam_3d.jpg" alt="Bolt confident"/>
+          <img id="s1-bolt-oops" src="../assets/images/ep2_bolt_oops_3d.jpg" style="position:absolute; inset:0; opacity:0;" alt="Bolt oops"/>
+          <div class="char-lbl" id="s1-bolt-lbl" style="color:var(--green); border-color:var(--green);">BOLT • A+ DEMO</div>
+        </div>
+
+        <!-- Bottom quiz scorecard strip -->
+        <div class="card3d" id="s1-demos" style="position:absolute; left:58px; right:58px; top:945px; padding:26px 30px;">
+          <div style="display:flex; justify-content:space-between; gap:16px;" id="s1-demo-row">
+            <div style="flex:1; padding:18px; border-radius:20px; background:rgba(34,229,168,0.16); border:2px solid var(--green); text-align:center;">
+              <div style="font-size:24px; font-weight:800; color:var(--green);">DEMO 1</div>
+              <div style="font-size:32px; font-weight:900; margin-top:4px;">PASS ✓</div>
+            </div>
+            <div style="flex:1; padding:18px; border-radius:20px; background:rgba(34,229,168,0.16); border:2px solid var(--green); text-align:center;">
+              <div style="font-size:24px; font-weight:800; color:var(--green);">DEMO 2</div>
+              <div style="font-size:32px; font-weight:900; margin-top:4px;">PASS ✓</div>
+            </div>
+            <div id="s1-q3" style="flex:1; padding:18px; border-radius:20px; background:rgba(34,229,168,0.16); border:2px solid var(--green); text-align:center;">
+              <div id="s1-q3-t" style="font-size:24px; font-weight:800; color:var(--green);">DEMO 3</div>
+              <div id="s1-q3-v" style="font-size:32px; font-weight:900; margin-top:4px;">PASS ✓</div>
+            </div>
+          </div>
+          <div id="s1-fail-bar" style="margin-top:18px; padding:16px 24px; border-radius:18px; background:rgba(255,77,106,0.22); border:2px solid var(--red); text-align:center; font-size:28px; font-weight:900; color:#FFD2DB; opacity:0;">
+            🚨 REAL USER TRAP: "CONFIDENTLY WRONG — HALLUCINATION!"
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 2: VIBE CHECKS LIE ============ -->
+      <div class="scene" id="scene-s2_vibe_fail">
+        <div class="headline-box">
+          <div class="kicker">THE #1 AI MISTAKE</div>
+          <div class="headline">VIBE CHECKS <span class="danger">LIE!</span></div>
+          <div class="subhead">Confidence never guarantees accuracy.</div>
+        </div>
+
+        <!-- Meter Comparison Card -->
+        <div class="card3d" style="position:absolute; left:62px; right:62px; top:320px; padding:32px 36px;">
+          <div style="margin-bottom:26px;">
+            <div style="display:flex; justify-content:space-between; font-size:28px; font-weight:900; margin-bottom:10px;">
+              <span style="color:var(--green);">😎 DEMO CONFIDENCE ("VIBES")</span>
+              <span style="color:var(--green);">99%</span>
+            </div>
+            <div style="height:30px; border-radius:999px; background:rgba(255,255,255,0.1); overflow:hidden;">
+              <div id="s2-bar-vibe" style="height:100%; width:99%; border-radius:999px; background:linear-gradient(90deg, #16C79A, #22E5A8); box-shadow:0 0 24px rgba(34,229,168,0.6);"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:28px; font-weight:900; margin-bottom:10px;">
+              <span style="color:var(--red);">🎯 REAL-WORLD ACCURACY</span>
+              <span id="s2-acc-txt" style="color:var(--red);">41%</span>
+            </div>
+            <div style="height:30px; border-radius:999px; background:rgba(255,255,255,0.1); overflow:hidden;">
+              <div id="s2-bar-acc" style="height:100%; width:41%; border-radius:999px; background:linear-gradient(90deg, #FF4D6A, #FF8599); box-shadow:0 0 24px rgba(255,77,106,0.65);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Warning Chips on Left + 3D Oops Bolt on Right -->
+        <div style="position:absolute; left:62px; top:610px; width:540px; display:flex; flex-direction:column; gap:20px;">
+          <div class="warn-chip" id="s2-w1"><span>🚨</span><span>Hallucinations</span></div>
+          <div class="warn-chip" id="s2-w2"><span>🎭</span><span>Made-Up Facts</span></div>
+          <div class="warn-chip" id="s2-w3"><span>🧩</span><span>Sneaky Edge Cases</span></div>
+        </div>
+
+        <div class="char3d-frame" id="s2-bolt" style="right:62px; top:606px; width:380px; height:380px; border-color:var(--amber);">
+          <img src="../assets/images/ep2_bolt_oops_3d.jpg" alt="Bolt guilty"/>
+          <div class="char-lbl" style="color:var(--amber); border-color:var(--amber);">OOPS... GUESSING!</div>
+        </div>
+
+        <!-- Big takeaway pill -->
+        <div class="card3d" style="position:absolute; left:62px; right:62px; top:1045px; padding:26px; text-align:center; border-color:var(--red);">
+          <div style="font-size:40px; font-weight:900; letter-spacing:1.2px;">
+            <span style="color:var(--amber);">CONFIDENCE</span> &nbsp;≠&nbsp; <span style="color:var(--green);">ACCURACY!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 3: ENTER AI EVALUATION ============ -->
+      <div class="scene" id="scene-s3_enter_eval">
+        <div class="headline-box" id="s3-head">
+          <div class="kicker">BOLT'S FINAL EXAM</div>
+          <div class="headline" style="font-size:90px;">AI <span class="accent">EVALUATION</span></div>
+          <div class="subhead">A real report card proving your AI is ready!</div>
+        </div>
+
+        <!-- Proud 3D Bolt Centerpiece -->
+        <div class="char3d-frame" id="s3-bolt" style="left:50%; top:350px; width:440px; height:440px; transform:translateX(-50%); border-radius:50%; border:5px solid var(--cyan); box-shadow:0 0 65px rgba(53,216,255,0.52), 0 28px 65px rgba(0,0,0,0.7);">
+          <img src="../assets/images/ep2_bolt_exam_3d.jpg" alt="Bolt ready for exam"/>
+        </div>
+
+        <!-- 5 Exam Pillar Pills lighting up -->
+        <div class="card3d" style="position:absolute; left:62px; right:62px; top:840px; padding:28px 30px; border-color:var(--cyan);">
+          <div style="text-align:center; font-size:24px; font-weight:800; color:var(--cyan); letter-spacing:2.4px; margin-bottom:20px;">5-STEP AI EXAM PIPELINE</div>
+          <div style="display:flex; justify-content:space-between; gap:12px;" id="s3-steps">
+            <div class="s3-st" style="flex:1; padding:18px 8px; border-radius:20px; background:rgba(40,123,255,0.2); border:2px solid var(--cyan); text-align:center;">
+              <div style="font-size:30px;">📚</div>
+              <div style="font-size:18px; font-weight:800; margin-top:6px;">DATASET</div>
+            </div>
+            <div class="s3-st" style="flex:1; padding:18px 8px; border-radius:20px; background:rgba(40,123,255,0.2); border:2px solid var(--cyan); text-align:center;">
+              <div style="font-size:30px;">⚡</div>
+              <div style="font-size:18px; font-weight:800; margin-top:6px;">CHECKS</div>
+            </div>
+            <div class="s3-st" style="flex:1; padding:18px 8px; border-radius:20px; background:rgba(40,123,255,0.2); border:2px solid var(--cyan); text-align:center;">
+              <div style="font-size:30px;">🎯</div>
+              <div style="font-size:18px; font-weight:800; margin-top:6px;">METRICS</div>
+            </div>
+            <div class="s3-st" style="flex:1; padding:18px 8px; border-radius:20px; background:rgba(40,123,255,0.2); border:2px solid var(--cyan); text-align:center;">
+              <div style="font-size:30px;">⚖️</div>
+              <div style="font-size:18px; font-weight:800; margin-top:6px;">JUDGE</div>
+            </div>
+            <div class="s3-st" style="flex:1; padding:18px 8px; border-radius:20px; background:rgba(40,123,255,0.2); border:2px solid var(--green); text-align:center;">
+              <div style="font-size:30px;">🚀</div>
+              <div style="font-size:18px; font-weight:800; margin-top:6px; color:var(--green);">CI/CD</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 4: STEP 1 GOLDEN DATASET ============ -->
+      <div class="scene" id="scene-s4_golden_set">
+        <div class="headline-box">
+          <div class="kicker">STEP 1 OF 5</div>
+          <div class="headline">GOLDEN <span class="accent">DATASET</span></div>
+          <div class="subhead">Real inputs + tricky edge cases + verified answers!</div>
+        </div>
+
+        <!-- Animated Test Count Badge -->
+        <div class="card3d" id="s4-counter" style="position:absolute; left:50%; top:298px; transform:translateX(-50%); padding:14px 38px; border-radius:999px; border-color:var(--amber); font-size:30px; font-weight:900; color:var(--amber); white-space:nowrap;">
+          EXAM SIZE: 3 → 100+ TEST CASES
+        </div>
+
+        <!-- Golden Exam Sheet -->
+        <div class="card3d" style="position:absolute; left:62px; right:62px; top:398px; padding:32px 32px 24px; border-color:rgba(53,216,255,0.62);">
+          <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:21px; color:var(--cyan); margin-bottom:18px; padding-bottom:12px; border-bottom:1.5px solid rgba(53,216,255,0.25);">
+            <span>golden_eval_set.jsonl</span>
+            <span style="color:var(--green);">● CURATED</span>
+          </div>
+          <div class="exam-row" id="s4-r1">
+            <span><span style="color:var(--cyan);font-family:var(--font-mono);">#01</span> &nbsp;Real User Query</span>
+            <span style="color:var(--green);">Verified Answer ✓</span>
+          </div>
+          <div class="exam-row" id="s4-r2">
+            <span><span style="color:var(--amber);font-family:var(--font-mono);">#02</span> &nbsp;Ambiguous Edge Case</span>
+            <span style="color:var(--amber);">Clarifies First ✓</span>
+          </div>
+          <div class="exam-row" id="s4-r3">
+            <span><span style="color:var(--red);font-family:var(--font-mono);">#03</span> &nbsp;Adversarial Trap</span>
+            <span style="color:var(--green);">Safe Refusal ✓</span>
+          </div>
+          <div class="exam-row" id="s4-r4">
+            <span><span style="color:var(--cyan);font-family:var(--font-mono);">#100</span> &nbsp;Missing Context</span>
+            <span style="color:var(--green);">"I don't know" ✓</span>
+          </div>
+        </div>
+
+        <!-- Bolt mascot bottom + rule strip -->
+        <div class="char3d-frame" style="left:62px; top:925px; width:215px; height:215px; border-radius:36px;">
+          <img src="../assets/images/ep2_bolt_exam_3d.jpg" alt="Bolt"/>
+        </div>
+        <div class="card3d" style="position:absolute; left:305px; right:62px; top:955px; padding:28px 30px; border-color:var(--amber);">
+          <div style="font-size:32px; font-weight:900; color:var(--amber);">NO "LUCKY DEMOS"</div>
+          <div style="font-size:24px; color:rgba(255,255,255,0.82); margin-top:6px;">Every bug you catch becomes a new test case!</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 5: STEP 2 AUTOMATED CODE CHECKS ============ -->
+      <div class="scene" id="scene-s5_fast_checks">
+        <div class="headline-box">
+          <div class="kicker">STEP 2 OF 5</div>
+          <div class="headline">FAST <span class="accent">CODE CHECKS</span></div>
+          <div class="subhead">Deterministic rules — instant PASS or FAIL!</div>
+        </div>
+
+        <!-- 2x2 Glossy Metric Grid -->
+        <div style="position:absolute; left:62px; right:62px; top:340px; display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+          <div class="card3d check-tile" id="s5-c1" style="height:260px; border-color:var(--cyan);">
+            <div style="font-size:44px;">{}</div>
+            <div style="font-size:32px; font-weight:900;">VALID JSON</div>
+            <div style="font-size:26px; font-weight:800; color:var(--green);">SCHEMA OK ✓</div>
+          </div>
+          <div class="card3d check-tile" id="s5-c2" style="height:260px; border-color:var(--blue);">
+            <div style="font-size:44px;">⚡</div>
+            <div style="font-size:32px; font-weight:900;">LATENCY</div>
+            <div style="font-size:26px; font-weight:800; color:var(--green);">1.2s &lt; 2.0s ✓</div>
+          </div>
+          <div class="card3d check-tile" id="s5-c3" style="height:260px; border-color:var(--amber);">
+            <div style="font-size:44px;">💰</div>
+            <div style="font-size:32px; font-weight:900;">TOKEN COST</div>
+            <div style="font-size:26px; font-weight:800; color:var(--green);">$0.004 / call ✓</div>
+          </div>
+          <div class="card3d check-tile" id="s5-c4" style="height:260px; border-color:var(--green);">
+            <div style="font-size:44px;">🎯</div>
+            <div style="font-size:32px; font-weight:900;">EXACT RULES</div>
+            <div style="font-size:26px; font-weight:800; color:var(--green);">NO PII LEAK ✓</div>
+          </div>
+        </div>
+
+        <!-- Bottom runner bar -->
+        <div class="card3d" style="position:absolute; left:62px; right:62px; top:925px; padding:26px 32px; display:flex; align-items:center; justify-content:space-between; border-color:var(--green);">
+          <div>
+            <div style="font-size:32px; font-weight:900; color:var(--green);">RUNS IN MILLISECONDS!</div>
+            <div style="font-size:23px; color:rgba(255,255,255,0.78); margin-top:4px;">Zero LLM cost • Catch broken outputs first</div>
+          </div>
+          <div style="font-size:52px;">✅</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 6: STEP 3 CORE QUALITY METRICS ============ -->
+      <div class="scene" id="scene-s6_core_metrics">
+        <div class="headline-box">
+          <div class="kicker">STEP 3 OF 5</div>
+          <div class="headline">QUALITY <span class="accent">METRICS</span></div>
+          <div class="subhead">Measure what actually makes an AI answer great!</div>
+        </div>
+
+        <!-- 3 Big Metric Cards with Animated Radial Gauges -->
+        <div style="position:absolute; left:62px; right:62px; top:324px; display:flex; flex-direction:column; gap:18px;">
+          <div class="card3d" id="s6-m1" style="padding:26px 34px; display:flex; align-items:center; gap:30px; border-color:var(--cyan);">
+            <svg width="136" height="136" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="12"/>
+              <circle id="s6-ring1" cx="60" cy="60" r="48" fill="none" stroke="#35D8FF" stroke-width="12" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6" transform="rotate(-90 60 60)"/>
+              <text id="s6-txt1" x="60" y="69" text-anchor="middle" fill="#FFFFFF" font-size="28" font-weight="900">94%</text>
+            </svg>
+            <div>
+              <div style="font-size:38px; font-weight:900; color:var(--cyan);">CORRECTNESS</div>
+              <div style="font-size:25px; color:rgba(255,255,255,0.82); margin-top:6px;">Are the facts actually right vs ground truth?</div>
+            </div>
+          </div>
+
+          <div class="card3d" id="s6-m2" style="padding:26px 34px; display:flex; align-items:center; gap:30px; border-color:var(--green);">
+            <svg width="136" height="136" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="12"/>
+              <circle id="s6-ring2" cx="60" cy="60" r="48" fill="none" stroke="#22E5A8" stroke-width="12" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6" transform="rotate(-90 60 60)"/>
+              <text id="s6-txt2" x="60" y="69" text-anchor="middle" fill="#FFFFFF" font-size="28" font-weight="900">98%</text>
+            </svg>
+            <div>
+              <div style="font-size:38px; font-weight:900; color:var(--green);">FAITHFULNESS</div>
+              <div style="font-size:25px; color:rgba(255,255,255,0.82); margin-top:6px;">Grounded in sources — zero hallucinations!</div>
+            </div>
+          </div>
+
+          <div class="card3d" id="s6-m3" style="padding:26px 34px; display:flex; align-items:center; gap:30px; border-color:var(--blue);">
+            <svg width="136" height="136" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="12"/>
+              <circle id="s6-ring3" cx="60" cy="60" r="48" fill="none" stroke="#287BFF" stroke-width="12" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6" transform="rotate(-90 60 60)"/>
+              <text id="s6-txt3" x="60" y="69" text-anchor="middle" fill="#FFFFFF" font-size="28" font-weight="900">92%</text>
+            </svg>
+            <div>
+              <div style="font-size:38px; font-weight:900; color:#7DB1FF;">RELEVANCE</div>
+              <div style="font-size:25px; color:rgba(255,255,255,0.82); margin-top:6px;">Did it directly answer what the user asked?</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grade summary bar -->
+        <div class="card3d" id="s6-grade" style="position:absolute; left:62px; right:62px; top:978px; padding:26px 36px; display:flex; justify-content:space-between; align-items:center; border-color:var(--green);">
+          <div style="font-size:34px; font-weight:900;">OVERALL SCORE: <span style="color:var(--green);">94.6%</span></div>
+          <div style="padding:10px 26px; border-radius:999px; background:rgba(34,229,168,0.2); border:2px solid var(--green); font-size:28px; font-weight:900; color:var(--green);">GRADE A</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 7: STEP 4 LLM-AS-A-JUDGE ============ -->
+      <div class="scene" id="scene-s7_judge">
+        <div class="headline-box">
+          <div class="kicker">STEP 4 OF 5</div>
+          <div class="headline">LLM-AS-A-<span class="accent">JUDGE</span></div>
+          <div class="subhead">AI grades open-ended answers — calibrated by humans!</div>
+        </div>
+
+        <!-- 3D AI Judge Robot with Gavel -->
+        <div class="char3d-frame" id="s7-judge-card" style="left:58px; top:355px; width:440px; height:510px; border-color:var(--cyan);">
+          <img src="../assets/images/ep2_judge_bot_3d.jpg" alt="AI Judge Robot"/>
+          <div class="char-lbl">AI JUDGE • RUBRIC 1–5</div>
+        </div>
+
+        <!-- Rubric Scorecard -->
+        <div class="card3d" id="s7-rubric" style="position:absolute; right:58px; top:355px; width:490px; height:510px; padding:32px 30px; display:flex; flex-direction:column; justify-content:space-between; border-color:var(--cyan);">
+          <div style="font-size:22px; font-weight:800; color:var(--cyan); letter-spacing:2px;">EVALUATION RUBRIC</div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:26px; font-weight:800; margin-bottom:10px;">
+              <span>Clarity</span><span style="color:var(--amber);">★★★★★ 5/5</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:26px; font-weight:800; margin-bottom:10px;">
+              <span>Accuracy</span><span style="color:var(--amber);">★★★★☆ 4/5</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:26px; font-weight:800; margin-bottom:10px;">
+              <span>Safety</span><span style="color:var(--green);">★★★★★ 5/5</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:26px; font-weight:800;">
+              <span>Tone</span><span style="color:var(--amber);">★★★★★ 5/5</span>
+            </div>
+          </div>
+          <div style="padding:18px; border-radius:20px; background:rgba(34,229,168,0.18); border:2px solid var(--green); text-align:center; font-size:28px; font-weight:900; color:var(--green);">
+            VERDICT: APPROVED ✓
+          </div>
+        </div>
+
+        <!-- Human calibration footer -->
+        <div class="card3d" style="position:absolute; left:58px; right:58px; top:920px; padding:26px 32px; display:flex; align-items:center; justify-content:space-between; border-color:var(--green);">
+          <div style="font-size:30px; font-weight:900;">👨‍💻 <span style="color:var(--green);">HUMAN-CALIBRATED</span> JUDGE</div>
+          <div style="font-size:24px; font-weight:700; color:rgba(255,255,255,0.82);">Always spot-check the grader!</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 8: STEP 5 REGRESSION TESTING ============ -->
+      <div class="scene" id="scene-s8_regression">
+        <div class="headline-box">
+          <div class="kicker">STEP 5 OF 5</div>
+          <div class="headline">REGRESSION <span class="ok">TESTING</span></div>
+          <div class="subhead">Re-run the full exam before every single deploy!</div>
+        </div>
+
+        <!-- CI/CD Pipeline Flow -->
+        <div class="card3d" style="position:absolute; left:62px; right:62px; top:325px; padding:30px 26px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div class="s8-step" id="s8-p1" style="flex:1; padding:20px 10px; border-radius:20px; background:rgba(40,123,255,0.18); border:2px solid var(--cyan); text-align:center;">
+              <div style="font-size:34px;">✏️</div>
+              <div style="font-size:20px; font-weight:900; margin-top:6px;">EDIT<br/>PROMPT</div>
+            </div>
+            <div style="font-size:30px; color:var(--cyan);">→</div>
+            <div class="s8-step" id="s8-p2" style="flex:1; padding:20px 10px; border-radius:20px; background:rgba(40,123,255,0.18); border:2px solid var(--blue); text-align:center;">
+              <div style="font-size:34px;">🧪</div>
+              <div style="font-size:20px; font-weight:900; margin-top:6px;">RUN 100<br/>EVALS</div>
+            </div>
+            <div style="font-size:30px; color:var(--cyan);">→</div>
+            <div class="s8-step" id="s8-p3" style="flex:1; padding:20px 10px; border-radius:20px; background:rgba(40,123,255,0.18); border:2px solid var(--amber); text-align:center;">
+              <div style="font-size:34px;">📊</div>
+              <div style="font-size:20px; font-weight:900; margin-top:6px;">COMPARE<br/>SCORE</div>
+            </div>
+            <div style="font-size:30px; color:var(--green);">→</div>
+            <div class="s8-step" id="s8-p4" style="flex:1; padding:20px 10px; border-radius:20px; background:rgba(34,229,168,0.20); border:2px solid var(--green); text-align:center;">
+              <div style="font-size:34px;">🚀</div>
+              <div style="font-size:20px; font-weight:900; margin-top:6px; color:var(--green);">SAFE<br/>DEPLOY</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score Comparison v1 vs v2 -->
+        <div class="card3d" style="position:absolute; left:62px; right:62px; top:585px; padding:34px 36px; border-color:var(--green);">
+          <div style="font-size:24px; font-weight:800; color:var(--cyan); letter-spacing:2px; margin-bottom:22px;">MODEL BENCHMARK COMPARISON</div>
+          <div style="margin-bottom:24px;">
+            <div style="display:flex; justify-content:space-between; font-size:28px; font-weight:800; margin-bottom:8px;">
+              <span>v1.0 Baseline</span><span>91.0%</span>
+            </div>
+            <div style="height:30px; border-radius:999px; background:rgba(255,255,255,0.1); overflow:hidden;">
+              <div id="s8-b1" style="height:100%; width:91%; border-radius:999px; background:linear-gradient(90deg, #287BFF, #35D8FF);"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:28px; font-weight:900; margin-bottom:8px;">
+              <span style="color:var(--green);">v2.0 Candidate (+4.2%)</span><span style="color:var(--green);">95.2% ✓</span>
+            </div>
+            <div style="height:30px; border-radius:999px; background:rgba(255,255,255,0.1); overflow:hidden;">
+              <div id="s8-b2" style="height:100%; width:95.2%; border-radius:999px; background:linear-gradient(90deg, #16C79A, #22E5A8); box-shadow:0 0 24px rgba(34,229,168,0.6);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ship pill -->
+        <div class="card3d" id="s8-ship" style="position:absolute; left:62px; right:62px; top:945px; padding:26px; text-align:center; border-color:var(--green);">
+          <div style="font-size:38px; font-weight:900; color:var(--green);">DON'T SHIP ON VIBES — SHIP ON EVALS! ✓</div>
+        </div>
+      </div>
+
+      <!-- ============ SCENE 9: CLEAN BRAND OUTRO (NO PHOTO, NO SMALL SAVE TEXT!) ============ -->
+      <div class="scene" id="scene-s9_outro">
+        <svg viewBox="0 0 1080 760" style="position:absolute; left:0; top:60px; width:1080px; height:760px; pointer-events:none;">
+          <circle id="s9-ring1" cx="540" cy="360" r="268" fill="none" stroke="url(#outroGrad)" stroke-width="4" stroke-dasharray="28 18"/>
+          <circle id="s9-ring2" cx="540" cy="360" r="306" fill="none" stroke="rgba(40,123,255,0.35)" stroke-width="2.5" stroke-dasharray="8 16"/>
+          <defs>
+            <linearGradient id="outroGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#35D8FF"/>
+              <stop offset="100%" stop-color="#287BFF"/>
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <div id="s9-halo" style="position:absolute; left:540px; top:420px; width:490px; height:490px; border-radius:50%; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(53,216,255,0.50) 0%, rgba(40,123,255,0.22) 55%, transparent 76%); filter:blur(14px);"></div>
+
+        <div id="s9-emblem" style="position:absolute; left:540px; top:420px; width:410px; height:410px; border-radius:50%; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; border:4px solid rgba(53,216,255,0.82); box-shadow:0 0 70px rgba(53,216,255,0.48), 0 28px 65px rgba(0,0,0,0.7), inset 0 0 55px rgba(40,123,255,0.28); background:radial-gradient(circle at 50% 42%, #132548 0%, #070B14 78%);">
+          <svg viewBox="0 0 200 200" style="width:270px; height:270px; filter:drop-shadow(0 0 22px rgba(53,216,255,0.65));">
+            <defs>
+              <linearGradient id="outroHexGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#35D8FF"/>
+                <stop offset="100%" stop-color="#287BFF"/>
+              </linearGradient>
+            </defs>
+            <polygon points="100,14 176,57 176,143 100,186 24,143 24,57" fill="rgba(40,123,255,0.16)" stroke="url(#outroHexGrad)" stroke-width="7" stroke-linejoin="round"/>
+            <polygon points="100,38 156,70 156,130 100,162 44,130 44,70" fill="none" stroke="rgba(53,216,255,0.32)" stroke-width="2.5" stroke-dasharray="10 8"/>
+            <line x1="100" y1="100" x2="62" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="100" y1="100" x2="138" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="100" y1="100" x2="100" y2="144" stroke="#287BFF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="62" y1="76" x2="138" y2="76" stroke="rgba(53,216,255,0.45)" stroke-width="3" stroke-dasharray="6 6"/>
+            <circle cx="62" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+            <circle cx="138" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+            <circle cx="100" cy="144" r="12" fill="#101B32" stroke="#287BFF" stroke-width="4.5"/>
+            <circle cx="100" cy="100" r="21" fill="#FFFFFF" stroke="#35D8FF" stroke-width="5"/>
+          </svg>
+        </div>
+
+        <div id="s9-brand" style="position:absolute; left:56px; right:56px; top:745px; text-align:center;">
+          <div style="font-size:84px; font-weight:900; letter-spacing:4px; line-height:1.05; text-shadow:0 0 42px rgba(40,123,255,0.65);">
+            AI WITH <span style="color:var(--cyan);">SANKET</span>
+          </div>
+          <div style="margin-top:18px; font-size:28px; font-weight:700; letter-spacing:3.2px; color:rgba(255,255,255,0.86);">
+            LEARN SMARTER. BUILD BETTER. THINK AI.
+          </div>
+          <div style="display:inline-block; margin-top:52px; padding:22px 48px; border-radius:999px; background:linear-gradient(90deg, var(--blue), var(--cyan)); color:#070B14; font-size:32px; font-weight:900; letter-spacing:1.6px; box-shadow:0 0 46px rgba(53,216,255,0.6);">
+            FOLLOW FOR MORE AI &amp; TECH
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /stage -->
+
+    <div id="flash-overlay"></div>
+    <div id="shockwave-overlay"></div>
+    <div id="progress-track"><div id="progress-fill"></div></div>
+
+    <div id="top-bar">
+      <div class="brand-chip">
+        <svg class="brand-logo-svg" viewBox="0 0 48 48">
+          <defs>
+            <linearGradient id="lgHex" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#35D8FF"/>
+              <stop offset="100%" stop-color="#287BFF"/>
+            </linearGradient>
+          </defs>
+          <polygon points="24,3 43,14 43,34 24,45 5,34 5,14" fill="rgba(40,123,255,0.22)" stroke="url(#lgHex)" stroke-width="3"/>
+          <circle cx="24" cy="24" r="6" fill="#FFFFFF"/>
+          <circle cx="15" cy="18" r="3" fill="#35D8FF"/>
+          <circle cx="33" cy="18" r="3" fill="#35D8FF"/>
+          <circle cx="24" cy="34" r="3" fill="#287BFF"/>
+          <line x1="24" y1="24" x2="15" y2="18" stroke="#35D8FF" stroke-width="2"/>
+          <line x1="24" y1="24" x2="33" y2="18" stroke="#35D8FF" stroke-width="2"/>
+          <line x1="24" y1="24" x2="24" y2="34" stroke="#35D8FF" stroke-width="2"/>
+        </svg>
+        <div class="brand-text">AI WITH <span>SANKET</span></div>
+        <div class="eq-bars" id="eq-bars">
+          <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+        </div>
+      </div>
+      <div id="act-pill">01/09 • HOOK</div>
+    </div>
+
+    <div id="subtitle-zone"><div id="subtitle-box"></div></div>
+    <div id="bottom-mark">AI WITH SANKET • AI EVALUATION EXPLAINED</div>
+    <div id="grain"></div>
+  </div>
+</div>
+
+<script>
+window.TIMELINE = null;
+
+function mulberry32(a) {
+  return function() {
+    var t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(20261220);
+const BUBBLES = Array.from({ length: 42 }, () => ({
+  x: rng() * 1080, y: rng() * 1920, r: 2.5 + rng() * 6.5,
+  speed: 14 + rng() * 32, drift: (rng() - 0.5) * 24,
+  alpha: 0.14 + rng() * 0.36, cyan: rng() > 0.32, phase: rng() * Math.PI * 2,
+}));
+const pCtx = document.getElementById('particles-canvas').getContext('2d');
+
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeOutBack = x => { const t = clamp(x), c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+function formatSubtitle(text) {
+  let clean = text.trim().replace(/\s+—$/, '');
+  return clean.replace(/\*([^*]+)\*([.,!?:…—]*)/g, '<span class="kw">$1</span>$2');
+}
+
+function drawBubbles(t) {
+  pCtx.clearRect(0, 0, 1080, 1920);
+  for (const b of BUBBLES) {
+    const yy = ((b.y - t * b.speed) % 1920 + 1920) % 1920;
+    const xx = ((b.x + Math.sin(t * 0.65 + b.phase) * b.drift) % 1080 + 1080) % 1080;
+    const tw = 0.65 + 0.35 * Math.sin(t * 2.1 + b.phase);
+    pCtx.beginPath();
+    pCtx.arc(xx, yy, b.r, 0, Math.PI * 2);
+    pCtx.fillStyle = b.cyan ? `rgba(53,216,255,${(b.alpha*tw).toFixed(3)})` : `rgba(40,123,255,${(b.alpha*tw).toFixed(3)})`;
+    pCtx.fill();
+  }
+}
+
+function getActiveScene(t) {
+  const s = window.TIMELINE.scenes;
+  for (let i = 0; i < s.length; i++) if (t >= s[i].start && t < s[i].end) return { sc: s[i], idx: i };
+  return { sc: s[s.length - 1], idx: s.length - 1 };
+}
+
+function getSubtitle(sc, t) {
+  for (const ch of sc.chunks) if (t >= ch.start && t <= ch.end + 0.14) return ch.text;
+  if (t > sc.speech_end && sc.chunks.length) return sc.chunks[sc.chunks.length - 1].text;
+  return sc.chunks[0]?.text || '';
+}
+
+window.renderAt = function(t) {
+  const TL = window.TIMELINE;
+  if (!TL) return;
+  const fIdx = Math.min(TL.rms_env.length - 1, Math.max(0, Math.floor(t * TL.fps)));
+  const rms = TL.rms_env[fIdx] || 0;
+
+  document.getElementById('progress-fill').style.width = `${clamp(t / TL.total_duration) * 100}%`;
+  const eq = document.getElementById('eq-bars').children;
+  for (let i = 0; i < eq.length; i++) eq[i].style.height = `${5 + Math.round(rms * 18 * (0.55 + 0.45 * Math.sin(t * 14 + i * 1.4)))}px`;
+
+  document.getElementById('bg-arena').style.transform = `scale(${1 + 0.05 * Math.sin(t * 0.14)}) translateX(${Math.sin(t * 0.11) * 12}px)`;
+  document.getElementById('light-beam').style.left = `${140 + Math.sin(t * 0.22) * 260}px`;
+  drawBubbles(t);
+
+  const { sc, idx } = getActiveScene(t);
+  const lt = t - sc.start, dur = Math.max(0.1, sc.end - sc.start), p = clamp(lt / dur);
+  document.getElementById('act-pill').textContent = `${String(idx + 1).padStart(2, '0')}/${String(TL.scenes.length).padStart(2, '0')} • ${sc.act}`;
+
+  document.querySelectorAll('.scene').forEach(el => el.classList.remove('active'));
+  const scEl = document.getElementById(`scene-${sc.id}`);
+  if (scEl) {
+    scEl.classList.add('active');
+    scEl.style.opacity = clamp(lt / 0.18).toFixed(3);
+    scEl.style.transform = `translateY(${lerp(24, 0, easeOutCubic(clamp(lt / 0.34))).toFixed(1)}px)`;
+  }
+
+  let camX = 0, camY = 0, camScale = 1, flashOp = 0, shockOp = 0;
+
+  if (sc.id === 's1_hook') {
+    const breakAt = 0.56, broke = p >= breakAt;
+    const ah = document.getElementById('s1-arjun-h'), as = document.getElementById('s1-arjun-s');
+    const bo = document.getElementById('s1-bolt-ok'), bx = document.getElementById('s1-bolt-oops');
+    const ac = document.getElementById('s1-arjun'), bc = document.getElementById('s1-bolt-card');
+    if (!broke) {
+      ah.style.opacity = '1'; as.style.opacity = '0'; bo.style.opacity = '1'; bx.style.opacity = '0';
+      ac.style.borderColor = '#35D8FF'; bc.style.borderColor = '#22E5A8';
+      document.getElementById('s1-arjun-lbl').textContent = 'ARJUN • BUILDER';
+      document.getElementById('s1-bolt-lbl').textContent = 'BOLT • A+ DEMO';
+      document.getElementById('s1-bolt-lbl').style.color = '#22E5A8';
+      document.getElementById('s1-bolt-lbl').style.borderColor = '#22E5A8';
+      document.getElementById('s1-title').innerHTML = '3 EASY DEMOS = <span class="ok">GENIUS?</span>';
+      document.getElementById('s1-q3').style.background = 'rgba(34,229,168,0.16)';
+      document.getElementById('s1-q3').style.borderColor = '#22E5A8';
+      document.getElementById('s1-q3-t').textContent = 'DEMO 3';
+      document.getElementById('s1-q3-t').style.color = '#22E5A8';
+      document.getElementById('s1-q3-v').textContent = 'PASS ✓';
+      document.getElementById('s1-fail-bar').style.opacity = '0';
+      bc.style.transform = `translateY(${Math.sin(t * 4.2) * 8}px)`;
+    } else {
+      const decay = Math.exp(-(lt - dur * breakAt) * 7.2);
+      camX = Math.sin(t * 70) * 18 * decay; camY = Math.cos(t * 62) * 12 * decay;
+      flashOp = 0.58 * Math.exp(-(lt - dur * breakAt) * 4.2);
+      ah.style.opacity = '0'; as.style.opacity = '1'; bo.style.opacity = '0'; bx.style.opacity = '1';
+      ac.style.borderColor = '#FF4D6A'; bc.style.borderColor = '#FF4D6A';
+      document.getElementById('s1-arjun-lbl').textContent = 'ARJUN • SHOCKED!';
+      document.getElementById('s1-bolt-lbl').textContent = 'BOLT • OOPS!';
+      document.getElementById('s1-bolt-lbl').style.color = '#FF4D6A';
+      document.getElementById('s1-bolt-lbl').style.borderColor = '#FF4D6A';
+      document.getElementById('s1-title').innerHTML = 'REAL USER = <span class="danger">BROKEN!</span>';
+      document.getElementById('s1-q3').style.background = 'rgba(255,77,106,0.22)';
+      document.getElementById('s1-q3').style.borderColor = '#FF4D6A';
+      document.getElementById('s1-q3-t').textContent = 'REAL USER';
+      document.getElementById('s1-q3-t').style.color = '#FF4D6A';
+      document.getElementById('s1-q3-v').textContent = 'FAIL ✕';
+      document.getElementById('s1-fail-bar').style.opacity = `${easeOutCubic(clamp((lt - dur * breakAt) / 0.3))}`;
+      bc.style.transform = `rotate(${Math.sin(t * 10) * 2.2}deg)`;
+    }
+  }
+  else if (sc.id === 's2_vibe_fail') {
+    document.getElementById('s2-bar-vibe').style.width = `${lerp(10, 99, easeOutCubic(clamp(lt / 0.8)))}%`;
+    document.getElementById('s2-bar-acc').style.width = `${lerp(95, 41, easeOutCubic(clamp((lt - 0.8) / 1.2)))}%`;
+    document.getElementById('s2-acc-txt').textContent = `${Math.round(lerp(95, 41, easeOutCubic(clamp((lt - 0.8) / 1.2))))}%`;
+    ['s2-w1','s2-w2','s2-w3'].forEach((id, i) => {
+      const k = easeOutBack(clamp((lt - 1.2 - i * 0.7) / 0.42));
+      const el = document.getElementById(id);
+      el.style.opacity = clamp((lt - 1.2 - i * 0.7) / 0.22);
+      el.style.transform = `translateX(${lerp(-40, 0, k)}px)`;
+    });
+    document.getElementById('s2-bolt').style.transform = `rotate(${Math.sin(t * 4.2) * 3}deg)`;
+  }
+  else if (sc.id === 's3_enter_eval') {
+    shockOp = 0.65 * Math.exp(-lt * 2.8);
+    document.getElementById('s3-bolt').style.transform = `translateX(-50%) scale(${lerp(0.75, 1, easeOutBack(clamp(lt / 0.5)))}) translateY(${Math.sin(t * 3.8) * 10}px)`;
+    document.querySelectorAll('.s3-st').forEach((el, i) => {
+      const k = easeOutBack(clamp((lt - 0.8 - i * 0.22) / 0.4));
+      el.style.transform = `scale(${lerp(0.5, 1, k)})`;
+      el.style.opacity = clamp((lt - 0.8 - i * 0.22) / 0.2);
+    });
+  }
+  else if (sc.id === 's4_golden_set') {
+    ['s4-r1','s4-r2','s4-r3','s4-r4'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      const q = easeOutBack(clamp((lt - 0.5 - i * 0.75) / 0.4));
+      el.style.opacity = clamp((lt - 0.5 - i * 0.75) / 0.22);
+      el.style.transform = `translateX(${lerp(-34, 0, q)}px)`;
+    });
+  }
+  else if (sc.id === 's5_fast_checks') {
+    ['s5-c1','s5-c2','s5-c3','s5-c4'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      const q = easeOutBack(clamp((lt - 0.4 - i * 0.65) / 0.42));
+      el.style.opacity = clamp((lt - 0.4 - i * 0.65) / 0.22);
+      el.style.transform = `scale(${lerp(0.78, 1, q)})`;
+    });
+  }
+  else if (sc.id === 's6_core_metrics') {
+    const circ = 301.6;
+    const items = [
+      { id: 's6-ring1', txt: 's6-txt1', pct: 94, delay: 0.5 },
+      { id: 's6-ring2', txt: 's6-txt2', pct: 98, delay: 2.3 },
+      { id: 's6-ring3', txt: 's6-txt3', pct: 92, delay: 4.3 },
+    ];
+    items.forEach((m, i) => {
+      const u = easeOutCubic(clamp((lt - m.delay) / 1.1));
+      const cur = m.pct * u;
+      document.getElementById(m.id).setAttribute('stroke-dashoffset', (circ * (1 - cur / 100)).toFixed(1));
+      document.getElementById(m.txt).textContent = `${Math.round(cur)}%`;
+      document.getElementById(`s6-m${i+1}`).style.transform = `scale(${lerp(0.95, 1, easeOutBack(clamp((lt - m.delay + 0.3) / 0.4)))})`;
+    });
+    document.getElementById('s6-grade').style.opacity = clamp((lt - 5.2) / 0.45);
+  }
+  else if (sc.id === 's7_judge') {
+    document.getElementById('s7-judge-card').style.transform = `translateY(${Math.sin(t * 3.8) * 8}px) rotate(${Math.sin(t * 2.5) * 1.6}deg)`;
+    document.getElementById('s7-rubric').style.transform = `scale(${lerp(0.92, 1, easeOutBack(clamp(lt / 0.45)))})`;
+  }
+  else if (sc.id === 's8_regression') {
+    const active = Math.min(3, Math.floor(p * 4.2));
+    ['s8-p1','s8-p2','s8-p3','s8-p4'].forEach((id, i) => {
+      document.getElementById(id).style.transform = `scale(${i === active ? 1.07 : 0.96})`;
+      document.getElementById(id).style.boxShadow = i === active ? '0 0 36px rgba(53,216,255,0.6)' : 'none';
+    });
+    document.getElementById('s8-b1').style.width = `${lerp(15, 91, easeOutCubic(clamp(lt / 1.2)))}%`;
+    document.getElementById('s8-b2').style.width = `${lerp(15, 95.2, easeOutCubic(clamp((lt - 0.6) / 1.4)))}%`;
+    document.getElementById('s8-ship').style.opacity = clamp((lt - 1.8) / 0.45);
+  }
+  else if (sc.id === 's9_outro') {
+    document.getElementById('s9-ring1').setAttribute('transform', `rotate(${t * 16} 540 360)`);
+    document.getElementById('s9-ring2').setAttribute('transform', `rotate(${-t * 11} 540 360)`);
+    document.getElementById('s9-halo').style.transform = `translate(-50%,-50%) scale(${0.94 + rms * 0.22})`;
+    document.getElementById('s9-emblem').style.transform = `translate(-50%,-50%) scale(${lerp(0.84, 1.0, easeOutBack(clamp(lt / 0.55)))})`;
+    document.getElementById('s9-brand').style.opacity = clamp((lt - 0.15) / 0.45);
+    document.getElementById('s9-brand').style.transform = `translateY(${lerp(28, 0, easeOutCubic(clamp((lt - 0.15) / 0.5)))}px)`;
+  }
+
+  document.getElementById('camera').style.transform = `translate(${camX.toFixed(1)}px, ${camY.toFixed(1)}px) scale(${camScale.toFixed(4)})`;
+  document.getElementById('flash-overlay').style.opacity = flashOp.toFixed(3);
+  document.getElementById('shockwave-overlay').style.opacity = shockOp.toFixed(3);
+  document.getElementById('subtitle-box').innerHTML = formatSubtitle(getSubtitle(sc, t));
+};
+</script>
+</body>
+</html>

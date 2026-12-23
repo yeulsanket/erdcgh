@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Decision Tree Instagram Cover Thumbnail</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #06090F; color: #FFFFFF;
+    font-family: 'Arial Black', 'Segoe UI Variable Display', Impact, system-ui, sans-serif;
+  }
+  .canvas {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 48%, #132826 0%, #090F16 55%, #04060A 100%);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+    background-size: 90px 90px;
+  }
+  .glow-g { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%); width: 820px; height: 820px; border-radius: 50%; background: radial-gradient(circle, rgba(56,229,157,0.22), transparent 65%); }
+  .glow-r { position: absolute; left: -120px; top: 720px; width: 580px; height: 580px; border-radius: 50%; background: radial-gradient(circle, rgba(255,89,94,0.28), transparent 68%); }
+  .safe {
+    position: absolute; left: 0; right: 0; top: 420px; height: 1080px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 58px 46px 54px; z-index: 10;
+  }
+  .top-pill {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 12px 26px; border-radius: 999px;
+    background: rgba(8,12,18,0.88); border: 2px solid rgba(56,229,157,0.65);
+    font-family: 'Segoe UI Variable Display', system-ui, sans-serif;
+    font-size: 24px; font-weight: 900; letter-spacing: 0.2em; color: #38E59D; text-transform: uppercase;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #38E59D; box-shadow: 0 0 12px #38E59D; }
+  .headline { text-align: center; line-height: 0.90; text-transform: uppercase; }
+  .h-gold { font-size: 132px; color: #FFD257; letter-spacing: -0.04em; text-shadow: 0 0 46px rgba(255,210,87,0.48), 0 12px 36px rgba(0,0,0,0.95); }
+  .h-white { font-size: 134px; color: #FFFFFF; letter-spacing: -0.04em; text-shadow: 0 10px 34px rgba(0,0,0,0.95); }
+  .bottom-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .pill {
+    padding: 15px 24px; font-size: 29px; font-weight: 900; letter-spacing: 0.04em;
+    border-radius: 10px; text-transform: uppercase; white-space: nowrap; text-align: center;
+  }
+  .pill.r { background: rgba(34,8,10,0.88); border: 4px solid #FF595E; color: #FF595E; }
+  .pill.g { background: rgba(4,28,18,0.92); border: 4px solid #38E59D; color: #38E59D; box-shadow: 0 0 28px rgba(56,229,157,0.42); }
+  .pill.y { background: rgba(28,22,4,0.88); border: 4px solid #FFD257; color: #FFD257; }
+  .brand-top { position: absolute; top: 260px; width: 100%; text-align: center; font-family: 'Segoe UI Variable Display', system-ui, sans-serif; font-size: 28px; font-weight: 900; letter-spacing: 0.34em; color: rgba(255,255,255,0.72); z-index: 12; }
+  .brand-bot { position: absolute; bottom: 260px; width: 100%; text-align: center; font-family: 'Segoe UI Variable Display', system-ui, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: 0.24em; color: rgba(255,210,87,0.82); z-index: 12; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 10px; background: linear-gradient(90deg, #38E59D, #FFD257, #FF595E); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="grid"></div>
+  <div class="glow-g"></div>
+  <div class="glow-r"></div>
+  <div class="topbar"></div>
+  <div class="brand-top">AI WITH SANKET</div>
+
+  <div class="safe">
+    <div class="top-pill"><span class="dot"></span>ML ALGORITHM EXPLAINED</div>
+    <div class="headline">
+      <div class="h-gold">DECISION</div>
+      <div class="h-white">TREES</div>
+    </div>
+
+    <svg width="860" height="430" viewBox="0 0 860 430">
+      <defs>
+        <filter id="glowG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <!-- Connectors -->
+      <line x1="430" y1="68" x2="185" y2="215" stroke="#FF595E" stroke-width="5" stroke-dasharray="12 8"/>
+      <line x1="430" y1="68" x2="610" y2="215" stroke="#38E59D" stroke-width="8" filter="url(#glowG)"/>
+      <line x1="610" y1="215" x2="430" y2="365" stroke="#FFD257" stroke-width="5" stroke-dasharray="12 8"/>
+      <line x1="610" y1="215" x2="735" y2="365" stroke="#38E59D" stroke-width="8" filter="url(#glowG)"/>
+      <text x="248" y="128" fill="#FF595E" font-size="24" font-weight="900">NO</text>
+      <text x="540" y="132" fill="#38E59D" font-size="24" font-weight="900">YES</text>
+      <text x="454" y="290" fill="#FFD257" font-size="22" font-weight="900">NO</text>
+      <text x="692" y="295" fill="#38E59D" font-size="22" font-weight="900">YES</text>
+
+      <!-- Root -->
+      <rect x="280" y="24" width="300" height="84" rx="16" fill="#0B121E" stroke="#FFD257" stroke-width="5"/>
+      <text x="430" y="76" text-anchor="middle" fill="#FFD257" font-size="30" font-weight="900">INCOME &gt; 50K?</text>
+
+      <!-- Reject -->
+      <rect x="75" y="175" width="220" height="80" rx="14" fill="#22080A" stroke="#FF595E" stroke-width="5"/>
+      <text x="185" y="226" text-anchor="middle" fill="#FF595E" font-size="30" font-weight="900">REJECT ✕</text>
+
+      <!-- Split 2 -->
+      <rect x="465" y="175" width="290" height="80" rx="14" fill="#0B121E" stroke="#4FE3FF" stroke-width="5"/>
+      <text x="610" y="226" text-anchor="middle" fill="#4FE3FF" font-size="30" font-weight="900">SCORE &gt; 700?</text>
+
+      <!-- Review -->
+      <rect x="330" y="325" width="200" height="76" rx="14" fill="#1C1504" stroke="#FFD257" stroke-width="4.5"/>
+      <text x="430" y="373" text-anchor="middle" fill="#FFD257" font-size="27" font-weight="900">REVIEW</text>
+
+      <!-- Approve -->
+      <rect x="610" y="325" width="240" height="76" rx="14" fill="#042217" stroke="#38E59D" stroke-width="5" filter="url(#glowG)"/>
+      <text x="730" y="373" text-anchor="middle" fill="#38E59D" font-size="29" font-weight="900">APPROVE ✓</text>
+    </svg>
+
+    <div class="bottom-row">
+      <div class="pill g">GINI = 0.00</div>
+      <div class="pill r">OVERFIT</div>
+      <div class="pill y">PRUNING</div>
+    </div>
+  </div>
+
+  <div class="brand-bot">SAVE FOR ML INTERVIEWS</div>
+</div>
+</body>
+</html>

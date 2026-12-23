@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KNN Instagram Reel Cover Thumbnail</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #06090F; color: #FFFFFF;
+    font-family: 'Arial Black', 'Segoe UI Variable Display', Impact, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 48%, #162436 0%, #090E17 55%, #04060A 100%);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+    background-size: 90px 90px;
+  }
+  .glow-red {
+    position: absolute; left: -120px; top: 620px; width: 680px; height: 680px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,89,94,0.34), transparent 68%);
+  }
+  .glow-blue {
+    position: absolute; right: -120px; top: 660px; width: 680px; height: 680px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,227,255,0.34), transparent 68%);
+  }
+  .glow-gold {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%,-50%);
+    width: 780px; height: 780px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,210,87,0.22), transparent 65%);
+  }
+  /* Center 1080x1080 Instagram Profile Grid Safe Zone: y = 420 to 1500 */
+  .safe {
+    position: absolute; left: 0; right: 0; top: 420px; height: 1080px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 58px 48px 54px;
+    z-index: 10;
+  }
+  .top-pill {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 12px 26px; border-radius: 999px;
+    background: rgba(8,12,18,0.88);
+    border: 2px solid rgba(255,210,87,0.65);
+    font-family: 'Segoe UI Variable Display', system-ui, sans-serif;
+    font-size: 24px; font-weight: 900; letter-spacing: 0.2em; color: #FFD257;
+    text-transform: uppercase;
+    box-shadow: 0 0 28px rgba(255,210,87,0.25);
+  }
+  .top-pill .dot {
+    width: 12px; height: 12px; border-radius: 50%; background: #FF595E;
+    box-shadow: 0 0 12px #FF595E;
+  }
+  .headline {
+    text-align: center; line-height: 0.90;
+    text-transform: uppercase;
+  }
+  .h-white {
+    font-size: 118px; color: #FFFFFF; letter-spacing: -0.04em;
+    text-shadow: 0 10px 34px rgba(0,0,0,0.95);
+  }
+  .h-gold {
+    font-size: 138px; color: #FFD257; letter-spacing: -0.04em;
+    text-shadow: 0 0 46px rgba(255,210,87,0.48), 0 12px 36px rgba(0,0,0,0.95);
+  }
+  .hero-svg {
+    position: relative; width: 860px; height: 420px;
+    margin: -10px 0 -10px;
+  }
+  .bottom-row {
+    display: flex; align-items: center; justify-content: center; gap: 22px;
+  }
+  .pill {
+    padding: 16px 26px; font-size: 32px; font-weight: 900; letter-spacing: 0.04em;
+    border-radius: 10px; text-transform: uppercase;
+    white-space: nowrap; text-align: center;
+  }
+  .pill.r {
+    background: rgba(34,8,10,0.88); border: 4px solid #FF595E; color: #FF595E;
+    box-shadow: 0 0 28px rgba(255,89,94,0.45);
+  }
+  .pill.b {
+    background: rgba(6,24,34,0.88); border: 4px solid #4FE3FF; color: #4FE3FF;
+    box-shadow: 0 0 28px rgba(79,227,255,0.45);
+  }
+  .arrow { font-size: 40px; color: #FFD257; font-weight: 900; }
+  .brand-top {
+    position: absolute; top: 260px; width: 100%; text-align: center;
+    font-family: 'Segoe UI Variable Display', system-ui, sans-serif;
+    font-size: 28px; font-weight: 900; letter-spacing: 0.34em;
+    color: rgba(255,255,255,0.72); text-transform: uppercase; z-index: 12;
+  }
+  .brand-bot {
+    position: absolute; bottom: 260px; width: 100%; text-align: center;
+    font-family: 'Segoe UI Variable Display', system-ui, sans-serif;
+    font-size: 26px; font-weight: 800; letter-spacing: 0.24em;
+    color: rgba(255,210,87,0.82); text-transform: uppercase; z-index: 12;
+  }
+  .topbar {
+    position: absolute; top: 0; left: 0; right: 0; height: 10px;
+    background: linear-gradient(90deg, #4FE3FF, #FFD257, #FF595E);
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 48%, rgba(2,4,8,0.75) 100%);
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="grid"></div>
+  <div class="glow-red"></div>
+  <div class="glow-blue"></div>
+  <div class="glow-gold"></div>
+  <div class="topbar"></div>
+
+  <div class="brand-top">AI WITH SANKET</div>
+
+  <div class="safe">
+    <div class="top-pill"><span class="dot"></span>ML ALGORITHM EXPLAINED</div>
+
+    <div class="headline">
+      <div class="h-gold">K-NEAREST</div>
+      <div class="h-white">NEIGHBORS</div>
+    </div>
+
+    <!-- High-Impact Glowing KNN Radar Visual -->
+    <svg class="hero-svg" viewBox="0 0 860 420">
+      <defs>
+        <filter id="glowR" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glowB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glowG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <!-- Outer K=5 Dashed Ring (Red) -->
+      <circle cx="430" cy="210" r="190" fill="rgba(255,89,94,0.06)" stroke="rgba(255,89,94,0.55)" stroke-width="3.5" stroke-dasharray="14 10"/>
+      <!-- Mid K=3 Dashed Ring (Cyan) -->
+      <circle cx="430" cy="210" r="132" fill="rgba(79,227,255,0.10)" stroke="#4FE3FF" stroke-width="4.5" stroke-dasharray="12 8" filter="url(#glowB)"/>
+      <!-- Inner K=1 Ring (Red) -->
+      <circle cx="430" cy="210" r="76" fill="rgba(255,89,94,0.14)" stroke="#FF595E" stroke-width="4"/>
+
+      <!-- Lines to 5 nearest neighbors -->
+      <line x1="430" y1="210" x2="482" y2="168" stroke="#FF595E" stroke-width="5"/>
+      <line x1="430" y1="210" x2="342" y2="155" stroke="#4FE3FF" stroke-width="5"/>
+      <line x1="430" y1="210" x2="375" y2="305" stroke="#4FE3FF" stroke-width="5"/>
+      <line x1="430" y1="210" x2="578" y2="290" stroke="rgba(255,89,94,0.8)" stroke-width="4"/>
+      <line x1="430" y1="210" x2="594" y2="122" stroke="rgba(255,89,94,0.8)" stroke-width="4"/>
+
+      <!-- Outer background dots -->
+      <circle cx="195" cy="110" r="16" fill="#4FE3FF" opacity="0.45"/>
+      <circle cx="160" cy="240" r="14" fill="#4FE3FF" opacity="0.4"/>
+      <circle cx="235" cy="340" r="15" fill="#4FE3FF" opacity="0.45"/>
+      <circle cx="670" cy="100" r="15" fill="#FF595E" opacity="0.45"/>
+      <circle cx="710" cy="235" r="16" fill="#FF595E" opacity="0.45"/>
+      <circle cx="660" cy="345" r="14" fill="#FF595E" opacity="0.4"/>
+
+      <!-- Exact 5 ranked nearest neighbors -->
+      <g filter="url(#glowR)">
+        <circle cx="482" cy="168" r="24" fill="#FF595E" stroke="#FFFFFF" stroke-width="4"/>
+        <text x="482" y="177" text-anchor="middle" fill="#080B10" font-size="26" font-weight="900">1</text>
+      </g>
+      <g filter="url(#glowB)">
+        <circle cx="342" cy="155" r="24" fill="#4FE3FF" stroke="#FFFFFF" stroke-width="4"/>
+        <text x="342" y="164" text-anchor="middle" fill="#080B10" font-size="26" font-weight="900">2</text>
+      </g>
+      <g filter="url(#glowB)">
+        <circle cx="375" cy="305" r="24" fill="#4FE3FF" stroke="#FFFFFF" stroke-width="4"/>
+        <text x="375" y="314" text-anchor="middle" fill="#080B10" font-size="26" font-weight="900">3</text>
+      </g>
+      <g filter="url(#glowR)">
+        <circle cx="578" cy="290" r="22" fill="#FF595E" stroke="#FFFFFF" stroke-width="3.5"/>
+        <text x="578" y="299" text-anchor="middle" fill="#080B10" font-size="24" font-weight="900">4</text>
+      </g>
+      <g filter="url(#glowR)">
+        <circle cx="594" cy="122" r="22" fill="#FF595E" stroke="#FFFFFF" stroke-width="3.5"/>
+        <text x="594" y="131" text-anchor="middle" fill="#080B10" font-size="24" font-weight="900">5</text>
+      </g>
+
+      <!-- Mystery Query Dot (?) -->
+      <g filter="url(#glowG)">
+        <circle cx="430" cy="210" r="36" fill="#FFD257" stroke="#FFFFFF" stroke-width="5"/>
+        <text x="430" y="224" text-anchor="middle" fill="#080B10" font-size="44" font-weight="900">?</text>
+      </g>
+    </svg>
+
+    <div class="bottom-row">
+      <div class="pill r">K=1: RED</div>
+      <div class="arrow">→</div>
+      <div class="pill b">K=3: BLUE</div>
+      <div class="arrow">→</div>
+      <div class="pill r">K=5: RED</div>
+    </div>
+  </div>
+
+  <div class="brand-bot">SAVE FOR ML INTERVIEWS</div>
+  <div class="vignette"></div>
+</div>
+</body>
+</html>

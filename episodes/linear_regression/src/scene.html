@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=1080, initial-scale=1.0"/>
+<title>AI WITH SANKET — Linear Regression Visually</title>
+<style>
+  :root {
+    --bg: #070B14;
+    --navy: #101B32;
+    --blue: #287BFF;
+    --cyan: #35D8FF;
+    --white: #FFFFFF;
+    --red: #FF4D6A;
+    --amber: #FFB020;
+    --green: #22E5A8;
+    --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Consolas", "Cascadia Code", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); color: var(--white); font-family: var(--font-display); }
+  #viewport { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #112142 0%, #070B14 78%); }
+  #bg-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(53,216,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(53,216,255,0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  #progress-track { position: absolute; top: 0; left: 0; right: 0; height: 8px; background: rgba(255,255,255,0.08); z-index: 60; }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow: 0 0 18px rgba(53,216,255,0.9); }
+
+  #top-bar { position: absolute; top: 56px; left: 56px; right: 56px; height: 76px; display: flex; align-items: center; justify-content: space-between; z-index: 50; }
+  .brand-chip { display: flex; align-items: center; gap: 14px; padding: 10px 22px 10px 12px; border-radius: 999px; background: rgba(10,18,36,0.88); border: 1.5px solid rgba(53,216,255,0.42); }
+  .brand-logo-svg { width: 42px; height: 42px; display: block; }
+  .brand-text { font-size: 24px; font-weight: 800; letter-spacing: 2.2px; }
+  .brand-text span { color: var(--cyan); }
+  .eq-bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; margin-left: 4px; }
+  .eq-bar { width: 4px; border-radius: 4px; background: linear-gradient(180deg, var(--cyan), var(--blue)); height: 6px; }
+  #act-pill { padding: 10px 22px; border-radius: 999px; background: rgba(40,123,255,0.22); border: 1.5px solid rgba(53,216,255,0.52); font-size: 20px; font-weight: 800; letter-spacing: 1.4px; color: var(--cyan); text-transform: uppercase; }
+
+  #header { position: absolute; left: 52px; right: 52px; top: 168px; text-align: center; z-index: 30; }
+  #kicker { display: inline-block; padding: 7px 22px; border-radius: 999px; background: rgba(40,123,255,0.20); border: 1.5px solid rgba(53,216,255,0.50); color: var(--cyan); font-size: 21px; font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 14px; }
+  #title { font-size: 72px; font-weight: 900; line-height: 1.02; text-transform: uppercase; text-shadow: 0 8px 34px rgba(0,0,0,0.85), 0 0 38px rgba(40,123,255,0.36); }
+  #title span { color: var(--cyan); }
+  #sub { margin-top: 10px; font-size: 28px; font-weight: 600; color: rgba(255,255,255,0.84); }
+
+  #canvas-card {
+    position: absolute; left: 56px; top: 410px; width: 968px; height: 830px;
+    border-radius: 36px; overflow: hidden;
+    background: linear-gradient(160deg, rgba(16,27,50,0.92) 0%, rgba(7,11,20,0.96) 100%);
+    border: 2.5px solid rgba(53,216,255,0.52);
+    box-shadow: 0 28px 75px rgba(0,0,0,0.72), 0 0 54px rgba(40,123,255,0.24);
+    z-index: 25;
+  }
+  #lr-canvas { display: block; width: 968px; height: 830px; }
+
+  #hud-bar {
+    position: absolute; left: 56px; right: 56px; top: 1268px; height: 96px;
+    border-radius: 24px; background: rgba(12,21,42,0.92); border: 1.5px solid rgba(53,216,255,0.36);
+    padding: 0 34px; display: flex; align-items: center; justify-content: space-between; z-index: 30;
+  }
+  #hud-left { font-size: 26px; font-weight: 800; color: rgba(255,255,255,0.92); }
+  #hud-right { font-family: var(--font-mono); font-size: 28px; font-weight: 900; color: var(--green); }
+
+  #outro-layer { position: absolute; inset: 0; display: none; z-index: 40; background: radial-gradient(circle at 50% 42%, #112246 0%, #070B14 78%); }
+  #outro-layer.active { display: block; }
+
+  #subtitle-zone { position: absolute; left: 58px; right: 58px; top: 1418px; height: 200px; display: flex; align-items: center; justify-content: center; z-index: 55; pointer-events: none; }
+  #subtitle-box {
+    max-width: 965px; padding: 20px 32px; border-radius: 26px;
+    background: rgba(7,11,20,0.90); border: 1.5px solid rgba(53,216,255,0.36);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.68);
+    text-align: center; font-size: 39px; font-weight: 800; line-height: 1.28;
+    color: var(--white); text-wrap: balance;
+  }
+  #subtitle-box .kw { color: var(--cyan); background: rgba(40,123,255,0.25); border: 1.5px solid rgba(53,216,255,0.52); padding: 1px 12px; border-radius: 12px; display: inline-block; line-height: 1.15; }
+  #bottom-mark { position: absolute; bottom: 84px; left: 0; right: 0; text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 3.4px; color: rgba(255,255,255,0.34); z-index: 45; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(53,216,255,0.34), transparent 64%); opacity: 0; pointer-events: none; z-index: 48; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="bg-grid"></div>
+  <div id="progress-track"><div id="progress-fill"></div></div>
+
+  <div id="top-bar">
+    <div class="brand-chip">
+      <svg class="brand-logo-svg" viewBox="0 0 48 48">
+        <defs><linearGradient id="lgHex" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+        <polygon points="24,3 43,14 43,34 24,45 5,34 5,14" fill="rgba(40,123,255,0.22)" stroke="url(#lgHex)" stroke-width="3"/>
+        <circle cx="24" cy="24" r="6" fill="#FFFFFF"/>
+        <circle cx="15" cy="18" r="3" fill="#35D8FF"/><circle cx="33" cy="18" r="3" fill="#35D8FF"/><circle cx="24" cy="34" r="3" fill="#287BFF"/>
+        <line x1="24" y1="24" x2="15" y2="18" stroke="#35D8FF" stroke-width="2"/><line x1="24" y1="24" x2="33" y2="18" stroke="#35D8FF" stroke-width="2"/><line x1="24" y1="24" x2="24" y2="34" stroke="#35D8FF" stroke-width="2"/>
+      </svg>
+      <div class="brand-text">AI WITH <span>SANKET</span></div>
+      <div class="eq-bars" id="eq-bars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+    </div>
+    <div id="act-pill">HOOK</div>
+  </div>
+
+  <div id="header">
+    <div id="kicker">ML FUNDAMENTALS</div>
+    <div id="title">LINEAR <span>REGRESSION</span></div>
+    <div id="sub">One straight line that predicts numbers</div>
+  </div>
+
+  <div id="canvas-card"><canvas id="lr-canvas" width="968" height="830"></canvas></div>
+  <div id="hud-bar"><div id="hud-left">House Size vs Price</div><div id="hud-right">y = mx + b</div></div>
+
+  <!-- Clean Emblem Brand Outro (NO person photo, NO save text!) -->
+  <div id="outro-layer">
+    <svg viewBox="0 0 1080 760" style="position:absolute; left:0; top:208px; width:1080px; height:760px; pointer-events:none;">
+      <defs><linearGradient id="oGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+      <circle id="o-r1" cx="540" cy="360" r="268" fill="none" stroke="url(#oGrad)" stroke-width="4" stroke-dasharray="28 18"/>
+      <circle id="o-r2" cx="540" cy="360" r="306" fill="none" stroke="rgba(40,123,255,0.35)" stroke-width="2.5" stroke-dasharray="8 16"/>
+    </svg>
+    <div id="o-halo" style="position:absolute; left:540px; top:568px; width:490px; height:490px; border-radius:50%; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(53,216,255,0.5) 0%, rgba(40,123,255,0.22) 55%, transparent 76%);"></div>
+    <div id="o-emb" style="position:absolute; left:540px; top:568px; width:410px; height:410px; border-radius:50%; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; border:4px solid rgba(53,216,255,0.85); box-shadow:0 0 70px rgba(53,216,255,0.48), 0 28px 65px rgba(0,0,0,0.7); background:radial-gradient(circle at 50% 42%, #132548 0%, #070B14 78%);">
+      <svg viewBox="0 0 200 200" style="width:270px; height:270px;">
+        <defs><linearGradient id="hG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+        <polygon points="100,14 176,57 176,143 100,186 24,143 24,57" fill="rgba(40,123,255,0.16)" stroke="url(#hG)" stroke-width="7" stroke-linejoin="round"/>
+        <polygon points="100,38 156,70 156,130 100,162 44,130 44,70" fill="none" stroke="rgba(53,216,255,0.32)" stroke-width="2.5" stroke-dasharray="10 8"/>
+        <line x1="100" y1="100" x2="62" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="100" y1="100" x2="138" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="100" y1="100" x2="100" y2="144" stroke="#287BFF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="62" y1="76" x2="138" y2="76" stroke="rgba(53,216,255,0.45)" stroke-width="3" stroke-dasharray="6 6"/>
+        <circle cx="62" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+        <circle cx="138" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+        <circle cx="100" cy="144" r="12" fill="#101B32" stroke="#287BFF" stroke-width="4.5"/>
+        <circle cx="100" cy="100" r="21" fill="#FFFFFF" stroke="#35D8FF" stroke-width="5"/>
+      </svg>
+    </div>
+    <div id="o-brand" style="position:absolute; left:56px; right:56px; top:893px; text-align:center;">
+      <div style="font-size:84px; font-weight:900; letter-spacing:4px; text-shadow:0 0 42px rgba(40,123,255,0.65);">AI WITH <span style="color:var(--cyan);">SANKET</span></div>
+      <div style="margin-top:18px; font-size:28px; font-weight:700; letter-spacing:3.2px; color:rgba(255,255,255,0.86);">LEARN SMARTER. BUILD BETTER. THINK AI.</div>
+      <div style="display:inline-block; margin-top:52px; padding:22px 48px; border-radius:999px; background:linear-gradient(90deg, var(--blue), var(--cyan)); color:#070B14; font-size:32px; font-weight:900; letter-spacing:1.6px; box-shadow:0 0 46px rgba(53,216,255,0.6);">FOLLOW FOR MORE AI &amp; TECH</div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="subtitle-zone"><div id="subtitle-box"></div></div>
+  <div id="bottom-mark">AI WITH SANKET • LINEAR REGRESSION</div>
+</div>
+
+<script>
+window.TIMELINE = null;
+const C = document.getElementById('lr-canvas');
+const ctx = C.getContext('2d');
+const W = 968, H = 830;
+
+const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIO = x => { const t=clamp(x); return t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; };
+
+// Real house dataset: x in [800..2600] sq ft, y in [₹ Lakhs]
+const HOUSES = [
+  {x:850, y:35}, {x:1000, y:44}, {x:1150, y:47}, {x:1300, y:56},
+  {x:1450, y:60}, {x:1600, y:68}, {x:1750, y:70}, {x:1950, y:83},
+  {x:2100, y:86}, {x:2250, y:92}, {x:2400, y:99}, {x:2550, y:103},
+];
+// Exact Ordinary Least Squares (real math!)
+const XBAR = HOUSES.reduce((s,p)=>s+p.x,0)/HOUSES.length;
+const YBAR = HOUSES.reduce((s,p)=>s+p.y,0)/HOUSES.length;
+const M_OPT = HOUSES.reduce((s,p)=>s+(p.x-XBAR)*(p.y-YBAR),0) / HOUSES.reduce((s,p)=>s+(p.x-XBAR)**2,0);
+const B_OPT = YBAR - M_OPT * XBAR;
+const calcMSE = (m, b) => HOUSES.reduce((s,p)=>s+(p.y-(m*p.x+b))**2,0)/HOUSES.length;
+const PRED_1800 = M_OPT * 1800 + B_OPT; // Exact prediction!
+
+// Coordinate mapping for main graph (x: 700..2700, y: 20..115)
+const sx = x => 136 + ((x - 700) / 2000) * (W - 200);
+const sy = y => (H - 110) - ((y - 20) / 95) * (H - 210);
+
+function clearGrid(axes=true) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(53,216,255,0.08)'; ctx.lineWidth = 1.5;
+  for (let x=136; x<W-50; x+=100) { ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x, H-110); ctx.stroke(); }
+  for (let y=100; y<H-100; y+=90) { ctx.beginPath(); ctx.moveTo(136, y); ctx.lineTo(W-64, y); ctx.stroke(); }
+  if (axes) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(136, 74); ctx.lineTo(136, H-110); ctx.lineTo(W-60, H-110); ctx.stroke();
+    textC('House Size (sq ft)', (136+W-60)/2, H-44, 24, '#9CB6D9', '700');
+    ctx.save(); ctx.translate(28, (74+H-110)/2); ctx.rotate(-Math.PI/2);
+    textC('Price (₹ Lakhs)', 0, 0, 23, '#9CB6D9', '700'); ctx.restore();
+    [1000,1500,2000,2500].forEach(v => textC(`${v}`, sx(v), H-82, 20, 'rgba(255,255,255,0.55)', '700'));
+    [40,60,80,100].forEach(v => textC(`₹${v}L`, 122, sy(v), 20, 'rgba(255,255,255,0.58)', '700', 'right'));
+  }
+}
+function dot(x, y, r, col, glow=16) {
+  ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=glow; ctx.fillStyle=col;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); ctx.restore();
+}
+function textC(str, x, y, sz, col='#FFF', wt='800', align='center') {
+  ctx.save(); ctx.fillStyle=col; ctx.font=`${wt} ${sz}px Bahnschrift, "Segoe UI", sans-serif`;
+  ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(str, x, y); ctx.restore();
+}
+function drawLine(m, b, col='#35D8FF', lw=7, glow=20) {
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.shadowColor=col; ctx.shadowBlur=glow;
+  ctx.beginPath(); ctx.moveTo(sx(760), sy(m*760+b)); ctx.lineTo(sx(2640), sy(m*2640+b)); ctx.stroke(); ctx.restore();
+}
+
+function renderHook(p, t) {
+  clearGrid(true);
+  HOUSES.forEach((h, i) => {
+    const k = easeOut(clamp(p*2.6 - i*0.12));
+    if (k > 0) dot(sx(h.x), sy(h.y), 11*k, '#FFFFFF', 14);
+  });
+  const reveal = easeIO(clamp((p - 0.35)/0.5));
+  if (reveal > 0) {
+    ctx.save(); ctx.strokeStyle='#35D8FF'; ctx.lineWidth=7; ctx.shadowColor='#35D8FF'; ctx.shadowBlur=22;
+    const xEnd = lerp(760, 2640, reveal);
+    ctx.beginPath(); ctx.moveTo(sx(760), sy(M_OPT*760+B_OPT)); ctx.lineTo(sx(xEnd), sy(M_OPT*xEnd+B_OPT)); ctx.stroke(); ctx.restore();
+  }
+  dot(sx(1800), sy(PRED_1800), 15+Math.sin(t*7)*3, '#FFB020', 24);
+  textC('? PRICE', sx(1800), sy(PRED_1800)-38, 26, '#FFB020');
+  return { left: 'GOAL: Predict continuous numbers', right: 'ML #1 CLASSIC' };
+}
+
+function renderData(p) {
+  clearGrid(true);
+  HOUSES.forEach((h, i) => {
+    const k = easeOut(clamp(p*3 - i*0.16));
+    if (k > 0) dot(sx(h.x), sy(h.y), 12*k, '#35D8FF', 16);
+  });
+  if (p > 0.55) {
+    const ex = HOUSES[5];
+    ctx.strokeStyle='#FFB020'; ctx.lineWidth=3; ctx.setLineDash([8,6]);
+    ctx.beginPath(); ctx.moveTo(sx(ex.x), H-110); ctx.lineTo(sx(ex.x), sy(ex.y)); ctx.lineTo(136, sy(ex.y)); ctx.stroke(); ctx.setLineDash([]);
+    textC(`(${ex.x} sqft, ₹${ex.y}L)`, sx(ex.x)+18, sy(ex.y)-34, 24, '#FFB020');
+  }
+  return { left: '12 real housing observations (x, y)', right: 'N = 12 HOUSES' };
+}
+
+function renderEq(p) {
+  clearGrid(true);
+  HOUSES.forEach(h => dot(sx(h.x), sy(h.y), 10, 'rgba(255,255,255,0.65)', 10));
+  let m, b, tag;
+  if (p < 0.5) {
+    // Tilt slope m!
+    const u = p / 0.5;
+    m = 0.015 + 0.032 * Math.sin(u * Math.PI * 1.5);
+    b = YBAR - m * XBAR;
+    tag = 'm (SLOPE) tilts the line';
+  } else {
+    // Shift intercept b!
+    const u = (p - 0.5) / 0.5;
+    m = M_OPT;
+    b = B_OPT + Math.sin(u * Math.PI * 2) * 18;
+    tag = 'b (INTERCEPT) shifts up / down';
+  }
+  drawLine(m, b, '#35D8FF', 8, 24);
+  ctx.fillStyle='rgba(12,24,48,0.92)'; ctx.strokeStyle='#35D8FF'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.roundRect(184, 72, 600, 92, 22); ctx.fill(); ctx.stroke();
+  textC(`y = ${m.toFixed(3)}x + (${b.toFixed(1)})`, W/2, 118, 38, '#35D8FF');
+  textC(tag, W/2, 198, 26, '#FFB020');
+  return { left: 'Slope m • Intercept b', right: `m=${m.toFixed(3)}  b=${b.toFixed(0)}` };
+}
+
+function renderResiduals(p) {
+  clearGrid(true);
+  const m = 0.012, b = 46; // deliberately imperfect line
+  drawLine(m, b, '#FFB020', 7, 16);
+  const k = easeOut(clamp(p / 0.65));
+  HOUSES.forEach(h => {
+    const yh = m*h.x + b;
+    ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=4.5;
+    ctx.beginPath(); ctx.moveTo(sx(h.x), sy(yh)); ctx.lineTo(sx(h.x), lerp(sy(yh), sy(h.y), k)); ctx.stroke();
+    dot(sx(h.x), sy(h.y), 11, '#FFFFFF', 12);
+    dot(sx(h.x), sy(yh), 6, '#FFB020', 8);
+  });
+  ctx.fillStyle='rgba(58,14,28,0.92)'; ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.roundRect(214, 74, 540, 76, 20); ctx.fill(); ctx.stroke();
+  textC('Residual  e = y − ŷ  (Actual − Predicted)', W/2, 112, 28, '#FF99AA');
+  return { left: 'Red bars = prediction errors', right: `MSE: ${calcMSE(m,b).toFixed(1)}` };
+}
+
+function renderMSE(p) {
+  clearGrid(true);
+  const m = 0.014, b = 44;
+  drawLine(m, b, '#FFB020', 6, 12);
+  const k = easeOut(clamp(p / 0.65));
+  HOUSES.forEach(h => {
+    const yh = m*h.x + b;
+    const x0 = sx(h.x), y0 = sy(h.y), y1 = sy(yh);
+    const side = Math.abs(y1 - y0) * k;
+    const rx = (x0 + side > W - 52) ? x0 - side : x0;
+    ctx.fillStyle = 'rgba(255,77,106,0.22)'; ctx.strokeStyle = 'rgba(255,77,106,0.82)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.rect(rx, Math.min(y0,y1), side, Math.abs(y1-y0)); ctx.fill(); ctx.stroke();
+    dot(x0, y0, 10, '#FFFFFF', 12);
+  });
+  ctx.fillStyle='rgba(12,24,48,0.94)'; ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.roundRect(174, 72, 620, 84, 22); ctx.fill(); ctx.stroke();
+  textC(`MSE = (1/n) Σ (y − ŷ)²  =  ${calcMSE(m,b).toFixed(1)}`, W/2, 114, 32, '#FF99AA');
+  return { left: 'Squares stop +/− errors canceling', right: `LOSS: ${calcMSE(m,b).toFixed(1)}` };
+}
+
+function renderGD(p) {
+  ctx.clearRect(0, 0, W, H);
+  const k = easeIO(clamp(p / 0.85));
+  const mCur = lerp(0.008, M_OPT, k);
+  const bCur = YBAR - mCur * XBAR;
+  const mseCur = calcMSE(mCur, bCur);
+
+  // TOP PANEL: U-shaped Loss Bowl MSE(m)
+  ctx.fillStyle='rgba(10,18,36,0.85)'; ctx.strokeStyle='rgba(53,216,255,0.34)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.roundRect(42, 30, W-84, 310, 24); ctx.fill(); ctx.stroke();
+  textC('LOSS BOWL: MSE vs SLOPE (m)', W/2, 68, 25, '#35D8FF');
+  const bx = m => 110 + ((m - 0.004) / 0.068) * (W - 220);
+  const by = loss => 295 - clamp(loss / 420) * 190;
+  ctx.save(); ctx.strokeStyle='#FFB020'; ctx.lineWidth=6; ctx.shadowColor='#FFB020'; ctx.shadowBlur=16;
+  ctx.beginPath();
+  for (let i=0; i<=60; i++) {
+    const mm = 0.004 + (i/60)*0.068;
+    const bb = YBAR - mm*XBAR;
+    const lx = bx(mm), ly = by(calcMSE(mm, bb));
+    i===0 ? ctx.moveTo(lx,ly) : ctx.lineTo(lx,ly);
+  }
+  ctx.stroke(); ctx.restore();
+  dot(bx(mCur), by(mseCur), 16, '#22E5A8', 24);
+  dot(bx(M_OPT), by(calcMSE(M_OPT, B_OPT)), 9, '#35D8FF', 10);
+  textC('MIN', bx(M_OPT), by(calcMSE(M_OPT,B_OPT))+28, 19, '#35D8FF');
+
+  // BOTTOM PANEL: Fitting line converging live!
+  const my = y => 775 - ((y - 20) / 95) * 340;
+  const mx = x => 100 + ((x - 700) / 2000) * (W - 180);
+  ctx.strokeStyle='rgba(255,255,255,0.34)'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(100, 390); ctx.lineTo(100, 775); ctx.lineTo(W-80, 775); ctx.stroke();
+  HOUSES.forEach(h => {
+    const yh = mCur*h.x + bCur;
+    ctx.strokeStyle='rgba(255,77,106,0.65)'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(mx(h.x), my(h.y)); ctx.lineTo(mx(h.x), my(yh)); ctx.stroke();
+    dot(mx(h.x), my(h.y), 9, '#FFFFFF', 10);
+  });
+  ctx.save(); ctx.strokeStyle = k > 0.85 ? '#22E5A8' : '#35D8FF'; ctx.lineWidth=7; ctx.shadowColor=ctx.strokeStyle; ctx.shadowBlur=22;
+  ctx.beginPath(); ctx.moveTo(mx(760), my(mCur*760+bCur)); ctx.lineTo(mx(2640), my(mCur*2640+bCur)); ctx.stroke(); ctx.restore();
+  return { left: 'Rolling downhill to global minimum', right: `MSE: ${mseCur.toFixed(1)}` };
+}
+
+function renderPredict(p) {
+  clearGrid(true);
+  HOUSES.forEach(h => dot(sx(h.x), sy(h.y), 10, 'rgba(255,255,255,0.72)', 10));
+  drawLine(M_OPT, B_OPT, '#22E5A8', 8, 22);
+  const up = easeOut(clamp(p / 0.45));
+  const left = easeOut(clamp((p - 0.45) / 0.40));
+  const qx = sx(1800), qy = sy(PRED_1800);
+  // Animated beam UP from 1800 sq ft
+  ctx.save(); ctx.strokeStyle='#FFB020'; ctx.lineWidth=5; ctx.setLineDash([12,8]);
+  ctx.beginPath(); ctx.moveTo(qx, H-110); ctx.lineTo(qx, lerp(H-110, qy, up)); ctx.stroke();
+  if (left > 0) {
+    ctx.strokeStyle='#22E5A8';
+    ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(lerp(qx, 136, left), qy); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+  if (p > 0.42) dot(qx, qy, 16, '#FFB020', 26);
+  if (p > 0.72) {
+    ctx.fillStyle='rgba(10,36,30,0.95)'; ctx.strokeStyle='#22E5A8'; ctx.lineWidth=3.5;
+    ctx.beginPath(); ctx.roundRect(194, 72, 580, 96, 24); ctx.fill(); ctx.stroke();
+    textC(`1,800 sq ft  →  ₹${PRED_1800.toFixed(1)} Lakhs ✓`, W/2, 120, 38, '#22E5A8');
+  }
+  return { left: 'Unseen house prediction', right: `ŷ = ₹${PRED_1800.toFixed(1)}L` };
+}
+
+function renderCaveats(p) {
+  ctx.clearRect(0, 0, W, H);
+  // Split 2 side-by-side warning boxes
+  const drawBox = (x0, title, col) => {
+    ctx.fillStyle='rgba(10,20,40,0.92)'; ctx.strokeStyle=col; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.roundRect(x0, 90, 424, 650, 28); ctx.fill(); ctx.stroke();
+    textC(title, x0+212, 152, 32, col);
+  };
+  // LEFT: Curved data underfits!
+  drawBox(42, '1. CURVED DATA', '#FFB020');
+  const cx = u => 82 + u * 344, cy = v => 610 - v * 320;
+  for (let i=0; i<=10; i++) {
+    const u = i/10, v = 4*(u-0.5)**2 * 0.88 + 0.08;
+    dot(cx(u), cy(v), 10, '#35D8FF', 12);
+  }
+  ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.moveTo(cx(0), cy(0.36)); ctx.lineTo(cx(1), cy(0.36)); ctx.stroke();
+  textC('Straight line misses curve!', 254, 680, 25, '#FF99AA');
+
+  // RIGHT: Extreme outlier pulls the line!
+  drawBox(502, '2. OUTLIER TRAP', '#FF4D6A');
+  const ox = u => 542 + u * 344, oy = v => 610 - v * 320;
+  const base = [{u:0.08,v:0.16},{u:0.22,v:0.28},{u:0.36,v:0.40},{u:0.50,v:0.50},{u:0.64,v:0.62},{u:0.78,v:0.72}];
+  base.forEach(q => dot(ox(q.u), oy(q.v), 10, '#FFFFFF', 10));
+  const pull = easeIO(clamp((p - 0.35)/0.45));
+  // Good green line
+  ctx.strokeStyle='#22E5A8'; ctx.lineWidth=4; ctx.setLineDash([8,6]);
+  ctx.beginPath(); ctx.moveTo(ox(0), oy(0.09)); ctx.lineTo(ox(0.95), oy(0.86)); ctx.stroke(); ctx.setLineDash([]);
+  // Pulled red line
+  ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.moveTo(ox(0), oy(lerp(0.09,0.28,pull))); ctx.lineTo(ox(0.95), oy(lerp(0.86,0.26,pull))); ctx.stroke();
+  if (p > 0.25) { dot(ox(0.90), oy(0.09), 16, '#FF4D6A', 26); textC('OUTLIER!', ox(0.80), oy(0.04)+28, 22, '#FF4D6A'); }
+  textC('1 outlier breaks the slope!', 714, 680, 25, '#FF99AA');
+  return { left: 'Always plot your data first!', right: 'CHECK ASSUMPTIONS' };
+}
+
+function renderRecap(p) {
+  ctx.clearRect(0, 0, W, H);
+  const rows = [
+    ['01', 'MODEL', 'y = mx + b', '#35D8FF'],
+    ['02', 'ERROR', 'Residual = Actual − Predicted', '#FFB020'],
+    ['03', 'COST', 'Minimize Mean Squared Error', '#FF4D6A'],
+    ['04', 'TRAIN', 'Gradient Descent rolls downhill', '#22E5A8'],
+    ['05', 'CHECK', 'No curves or extreme outliers!', '#287BFF'],
+  ];
+  rows.forEach(([num, tag, desc, col], i) => {
+    const y = 72 + i * 144, k = easeOut(clamp(p*3 - i*0.28));
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle='rgba(12,24,48,0.92)'; ctx.strokeStyle=col; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.roundRect(68, y, W-136, 114, 24); ctx.fill(); ctx.stroke();
+    textC(num, 134, y+57, 38, col);
+    textC(tag, 250, y+57, 26, col, '800', 'left');
+    textC(desc, 412, y+57, 30, '#FFFFFF', '800', 'left');
+    ctx.restore();
+  });
+  return { left: 'Linear Regression Cheat Sheet', right: 'SAVE & MASTER' };
+}
+
+const META = {
+  s0_hook:      { k:'ML #1 FOUNDATION', t:'LINEAR <span>REGRESSION</span>', s:'Can one straight line predict prices?' },
+  s1_data:      { k:'01 / 08 • DATASET', t:'PLOT THE <span>DATA</span>', s:'House size (sq ft) vs selling price' },
+  s2_equation:  { k:'02 / 08 • EQUATION', t:'<span>y = mx + b</span>', s:'Slope tilts • Intercept shifts' },
+  s3_residuals: { k:'03 / 08 • ERROR', t:'RESIDUAL <span>GAPS</span>', s:'Measure how far off the line is' },
+  s4_mse:       { k:'04 / 08 • COST FUNCTION', t:'MEAN SQUARED <span>ERROR</span>', s:'Square every error so big misses hurt' },
+  s5_gd:        { k:'05 / 08 • OPTIMIZER', t:'GRADIENT <span>DESCENT</span>', s:'Roll down the loss bowl to best fit' },
+  s6_predict:   { k:'06 / 08 • INFERENCE', t:'MAKE A <span>PREDICTION</span>', s:'Drop in unseen data → read the price!' },
+  s7_caveats:   { k:'07 / 08 • REAL-WORLD', t:'TWO CLASSIC <span>TRAPS</span>', s:'Know when a straight line fails' },
+  s8_recap:     { k:'08 / 08 • CHEAT SHEET', t:'COMPLETE <span>RECAP</span>', s:'Everything you need in 1 glance' },
+};
+
+function formatSub(t){ return t.trim().replace(/\*([^*]+)\*([.,!?:…—]*)/g, '<span class="kw">$1</span>$2'); }
+
+window.renderAt = function(t) {
+  const TL = window.TIMELINE; if (!TL) return;
+  const fIdx = Math.min(TL.rms_env.length - 1, Math.max(0, Math.floor(t * TL.fps)));
+  const rms = TL.rms_env[fIdx] || 0;
+  document.getElementById('progress-fill').style.width = `${clamp(t/TL.total_duration)*100}%`;
+  const eq = document.getElementById('eq-bars').children;
+  for (let i=0;i<eq.length;i++) eq[i].style.height = `${5 + Math.round(rms*18*(0.55+0.45*Math.sin(t*14+i*1.4)))}px`;
+
+  let sc = TL.scenes[TL.scenes.length-1];
+  for (const s of TL.scenes) if (t>=s.start && t<s.end) { sc=s; break; }
+  const lt=t-sc.start, dur=Math.max(0.1,sc.end-sc.start), p=clamp(lt/dur);
+  document.getElementById('act-pill').textContent = sc.act;
+  document.getElementById('flash').style.opacity = `${0.24*Math.exp(-lt*6)}`;
+
+  let sub = sc.chunks[0]?.text || '';
+  for (const ch of sc.chunks) if (t>=ch.start && t<=ch.end+0.14) { sub=ch.text; break; }
+  document.getElementById('subtitle-box').innerHTML = formatSub(sub);
+
+  const outro = document.getElementById('outro-layer');
+  if (sc.id === 's9_outro') {
+    outro.classList.add('active');
+    document.getElementById('o-r1').setAttribute('transform', `rotate(${t*16} 540 360)`);
+    document.getElementById('o-r2').setAttribute('transform', `rotate(${-t*11} 540 360)`);
+    document.getElementById('o-halo').style.transform = `translate(-50%,-50%) scale(${0.94 + rms*0.22})`;
+    document.getElementById('o-emb').style.transform = `translate(-50%,-50%) scale(${lerp(0.84,1,easeOut(clamp(lt/0.45)))})`;
+    return;
+  }
+  outro.classList.remove('active');
+  const m = META[sc.id] || META.s0_hook;
+  document.getElementById('kicker').textContent = m.k;
+  document.getElementById('title').innerHTML = m.t;
+  document.getElementById('sub').textContent = m.s;
+
+  let hud = { left: 'Linear Regression', right: 'y = mx + b' };
+  if (sc.id==='s0_hook') hud = renderHook(p, t);
+  else if (sc.id==='s1_data') hud = renderData(p);
+  else if (sc.id==='s2_equation') hud = renderEq(p);
+  else if (sc.id==='s3_residuals') hud = renderResiduals(p);
+  else if (sc.id==='s4_mse') hud = renderMSE(p);
+  else if (sc.id==='s5_gd') hud = renderGD(p);
+  else if (sc.id==='s6_predict') hud = renderPredict(p);
+  else if (sc.id==='s7_caveats') hud = renderCaveats(p);
+  else if (sc.id==='s8_recap') hud = renderRecap(p);
+  document.getElementById('hud-left').textContent = hud.left;
+  document.getElementById('hud-right').textContent = hud.right;
+};
+</script>
+</body>
+</html>

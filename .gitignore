@@ -1,0 +1,24 @@
+# Dependencies & Build Caches
+node_modules/
+**/node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Vite Build Output
+ai-with-sanket/dist/
+
+# Large Regenerable Render Intermediates
+renders/segments/
+**/segments/
+**/segments_*/
+output/
+**/*.wav
+episodes/**/previews/
+episodes/**/previews_*/
+renders/previews/
+
+# Environment & Secrets
+.env
+.env.*

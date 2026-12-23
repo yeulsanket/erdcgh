@@ -1,0 +1,441 @@
+{
+  "title": "How Banks Actually Create Money (VIRAL V2)",
+  "voice_id": "en-US-AndrewNeural",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "total_duration": 97.178,
+  "total_frames": 2916,
+  "output_filename": "How_Banks_Actually_Create_Money_VIRAL_V2.mp4",
+  "scenes": [
+    {
+      "id": "v1_hook",
+      "start": 0.0,
+      "speech_start": 0.35,
+      "speech_end": 8.193,
+      "end": 8.443,
+      "caps": [
+        {
+          "text": "Open a bank vault",
+          "start": 0.35,
+          "end": 1.178
+        },
+        {
+          "text": "expecting *piles of cash?*",
+          "start": 1.178,
+          "end": 2.615
+        },
+        {
+          "text": "Forget it.",
+          "start": 2.615,
+          "end": 3.37
+        },
+        {
+          "text": "It's practically *EMPTY.*",
+          "start": 3.37,
+          "end": 4.759
+        },
+        {
+          "text": "Because the *biggest lie*",
+          "start": 4.759,
+          "end": 5.879
+        },
+        {
+          "text": "in finance is that",
+          "start": 5.879,
+          "end": 6.756
+        },
+        {
+          "text": "banks lend *your savings.*",
+          "start": 6.756,
+          "end": 8.193
+        }
+      ]
+    },
+    {
+      "id": "v2_mystery",
+      "start": 8.363,
+      "speech_start": 8.443,
+      "speech_end": 22.682,
+      "end": 22.902,
+      "caps": [
+        {
+          "text": "Watch what *actually*",
+          "start": 8.443,
+          "end": 9.523
+        },
+        {
+          "text": "happens when *Arjun*",
+          "start": 9.523,
+          "end": 10.546
+        },
+        {
+          "text": "gets approved for a",
+          "start": 10.546,
+          "end": 11.626
+        },
+        {
+          "text": "*£250,000 mortgage*",
+          "start": 11.626,
+          "end": 12.735
+        },
+        {
+          "text": "in London.",
+          "start": 12.735,
+          "end": 13.616
+        },
+        {
+          "text": "No *armored truck.*",
+          "start": 13.616,
+          "end": 14.895
+        },
+        {
+          "text": "Nobody's savings drop",
+          "start": 14.895,
+          "end": 16.088
+        },
+        {
+          "text": "by a *single penny.*",
+          "start": 16.088,
+          "end": 17.424
+        },
+        {
+          "text": "*Zero.* Nada.",
+          "start": 17.424,
+          "end": 18.362
+        },
+        {
+          "text": "Nothing leaves a vault.",
+          "start": 18.362,
+          "end": 19.982
+        },
+        {
+          "text": "So *where the hell*",
+          "start": 19.982,
+          "end": 20.948
+        },
+        {
+          "text": "did that money come from?",
+          "start": 20.948,
+          "end": 22.682
+        }
+      ]
+    },
+    {
+      "id": "v3_twist",
+      "start": 22.822,
+      "speech_start": 22.902,
+      "speech_end": 41.728,
+      "end": 41.978,
+      "caps": [
+        {
+          "text": "Here's the *secret*",
+          "start": 22.902,
+          "end": 23.989
+        },
+        {
+          "text": "textbooks got *backwards.*",
+          "start": 23.989,
+          "end": 25.875
+        },
+        {
+          "text": "Banks *don't wait*",
+          "start": 25.875,
+          "end": 26.897
+        },
+        {
+          "text": "for deposits to lend.",
+          "start": 26.897,
+          "end": 28.591
+        },
+        {
+          "text": "*Loans create deposits.*",
+          "start": 28.591,
+          "end": 30.349
+        },
+        {
+          "text": "The millisecond Elena",
+          "start": 30.349,
+          "end": 31.692
+        },
+        {
+          "text": "taps *approve,*",
+          "start": 31.692,
+          "end": 32.683
+        },
+        {
+          "text": "two numbers appear:",
+          "start": 32.683,
+          "end": 33.897
+        },
+        {
+          "text": "an *asset —* his promise",
+          "start": 33.897,
+          "end": 35.463
+        },
+        {
+          "text": "to pay it back,",
+          "start": 35.463,
+          "end": 36.582
+        },
+        {
+          "text": "and a brand-new",
+          "start": 36.582,
+          "end": 37.541
+        },
+        {
+          "text": "*digital deposit.*",
+          "start": 37.541,
+          "end": 38.915
+        },
+        {
+          "text": "*Fresh money.*",
+          "start": 38.915,
+          "end": 40.034
+        },
+        {
+          "text": "*Invented* on the spot.",
+          "start": 40.034,
+          "end": 41.728
+        }
+      ]
+    },
+    {
+      "id": "v4_scale",
+      "start": 41.898,
+      "speech_start": 41.978,
+      "speech_end": 63.788,
+      "end": 64.038,
+      "caps": [
+        {
+          "text": "Wait until you see",
+          "start": 41.978,
+          "end": 43.028
+        },
+        {
+          "text": "*the numbers.*",
+          "start": 43.028,
+          "end": 44.048
+        },
+        {
+          "text": "The Bank of England",
+          "start": 44.048,
+          "end": 45.156
+        },
+        {
+          "text": "confirms *~97%*",
+          "start": 45.156,
+          "end": 45.914
+        },
+        {
+          "text": "of public money",
+          "start": 45.914,
+          "end": 46.789
+        },
+        {
+          "text": "*isn't cash at all.*",
+          "start": 46.789,
+          "end": 48.159
+        },
+        {
+          "text": "It's *digital debt*",
+          "start": 48.159,
+          "end": 49.151
+        },
+        {
+          "text": "created by banks.",
+          "start": 49.151,
+          "end": 50.463
+        },
+        {
+          "text": "Notes and coins?",
+          "start": 50.463,
+          "end": 51.717
+        },
+        {
+          "text": "*Just 3%.*",
+          "start": 51.717,
+          "end": 52.504
+        },
+        {
+          "text": "And it gets *wilder.*",
+          "start": 52.504,
+          "end": 53.933
+        },
+        {
+          "text": "Every mortgage payment,",
+          "start": 53.933,
+          "end": 55.42
+        },
+        {
+          "text": "that principal doesn't",
+          "start": 55.42,
+          "end": 56.703
+        },
+        {
+          "text": "go back to a vault.",
+          "start": 56.703,
+          "end": 58.131
+        },
+        {
+          "text": "It gets *DELETED.*",
+          "start": 58.131,
+          "end": 59.385
+        },
+        {
+          "text": "*Erased forever.*",
+          "start": 59.385,
+          "end": 60.581
+        },
+        {
+          "text": "Lending *creates money.*",
+          "start": 60.581,
+          "end": 62.184
+        },
+        {
+          "text": "Repayment *destroys it.*",
+          "start": 62.184,
+          "end": 63.788
+        }
+      ]
+    },
+    {
+      "id": "v5_power",
+      "start": 63.958,
+      "speech_start": 64.038,
+      "speech_end": 85.111,
+      "end": 85.331,
+      "caps": [
+        {
+          "text": "From *London* to *Mumbai,*",
+          "start": 64.038,
+          "end": 65.631
+        },
+        {
+          "text": "this invisible engine",
+          "start": 65.631,
+          "end": 66.997
+        },
+        {
+          "text": "builds the *real world.*",
+          "start": 66.997,
+          "end": 68.786
+        },
+        {
+          "text": "One loan funds *ovens,*",
+          "start": 68.786,
+          "end": 70.314
+        },
+        {
+          "text": "hires *staff,*",
+          "start": 70.314,
+          "end": 71.257
+        },
+        {
+          "text": "and pays *suppliers.*",
+          "start": 71.257,
+          "end": 72.851
+        },
+        {
+          "text": "So why not print",
+          "start": 72.851,
+          "end": 73.892
+        },
+        {
+          "text": "*infinite trillions?*",
+          "start": 73.892,
+          "end": 75.485
+        },
+        {
+          "text": "Three *massive brakes:*",
+          "start": 75.485,
+          "end": 76.851
+        },
+        {
+          "text": "*Capital rules,*",
+          "start": 76.851,
+          "end": 77.924
+        },
+        {
+          "text": "*credit risk,*",
+          "start": 77.924,
+          "end": 78.867
+        },
+        {
+          "text": "and *central banks.*",
+          "start": 78.867,
+          "end": 80.396
+        },
+        {
+          "text": "Like India's *RBI*",
+          "start": 80.396,
+          "end": 81.436
+        },
+        {
+          "text": "holding a *3% CRR*",
+          "start": 81.436,
+          "end": 82.477
+        },
+        {
+          "text": "and hiking *rates*",
+          "start": 82.477,
+          "end": 83.518
+        },
+        {
+          "text": "to *slam the brakes.*",
+          "start": 83.518,
+          "end": 85.111
+        }
+      ]
+    },
+    {
+      "id": "v6_outro",
+      "start": 85.251,
+      "speech_start": 85.331,
+      "speech_end": 94.778,
+      "end": 97.178,
+      "caps": [
+        {
+          "text": "Money was *never metal*",
+          "start": 85.331,
+          "end": 86.449
+        },
+        {
+          "text": "behind steel doors.",
+          "start": 86.449,
+          "end": 87.753
+        },
+        {
+          "text": "It's a game of *trust*",
+          "start": 87.753,
+          "end": 88.817
+        },
+        {
+          "text": "in *light and ledgers.*",
+          "start": 88.817,
+          "end": 90.227
+        },
+        {
+          "text": "Born when you *borrow.*",
+          "start": 90.227,
+          "end": 91.638
+        },
+        {
+          "text": "Alive while we *believe.*",
+          "start": 91.638,
+          "end": 93.155
+        },
+        {
+          "text": "Gone the second",
+          "start": 93.155,
+          "end": 93.953
+        },
+        {
+          "text": "you *repay.*",
+          "start": 93.953,
+          "end": 94.778
+        }
+      ]
+    }
+  ]
+}

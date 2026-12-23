@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KNN — Instagram Reel 9:16 (VIRAL STYLE)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #06090F; color: #FFFFFF;
+    font-family: 'Segoe UI Variable Display', 'Arial Black', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 42%, #152132 0%, #090D15 58%, #04060A 100%);
+  }
+  #cam {
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
+    will-change: transform;
+  }
+  canvas#plot {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 10;
+  }
+  #ui {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 25;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 30;
+    background:
+      radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 44%, rgba(2,4,8,0.72) 100%),
+      linear-gradient(to top, rgba(4,6,10,0.88) 0%, rgba(4,6,10,0.20) 24%, rgba(4,6,10,0) 42%),
+      linear-gradient(to bottom, rgba(4,6,10,0.68) 0%, rgba(4,6,10,0) 14%);
+  }
+  #scanlines {
+    position: absolute; inset: 0; pointer-events: none; z-index: 32; opacity: 0.14;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 4px);
+  }
+  #flash {
+    position: absolute; inset: 0; pointer-events: none; z-index: 48; opacity: 0;
+    background: radial-gradient(circle at 50% 46%, rgba(255,220,130,0.85), rgba(79,227,255,0.32) 45%, rgba(0,0,0,0) 80%);
+    mix-blend-mode: screen;
+  }
+  #pbar {
+    position: absolute; top: 0; left: 0; height: 7px; z-index: 65;
+    background: linear-gradient(90deg, #4FE3FF, #FFD257, #FF595E);
+    box-shadow: 0 0 18px rgba(255,210,87,0.85);
+  }
+  /* Instagram Safe Zone top pill (below status bar) */
+  #badge {
+    position: absolute; top: 112px; left: 56px; z-index: 52;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(8,12,18,0.88);
+    border: 1.5px solid rgba(255,210,87,0.42);
+    font-size: 18px; font-weight: 900; letter-spacing: 0.2em; color: #FFFFFF;
+    text-transform: uppercase;
+  }
+  #badge .dot {
+    width: 11px; height: 11px; border-radius: 50%; background: #FF595E;
+    box-shadow: 0 0 12px #FF595E;
+  }
+  #brandRight {
+    position: absolute; top: 120px; right: 56px; z-index: 52;
+    font-size: 17px; font-weight: 900; letter-spacing: 0.16em;
+    color: rgba(255,210,87,0.88);
+  }
+  /* Instagram Reels Safe-Zone Kinetic Captions (clear of bottom handle & UI) */
+  #cap {
+    position: absolute; bottom: 335px; left: 50%; z-index: 55;
+    transform: translateX(-50%);
+    width: 920px; text-align: center;
+    font-family: 'Segoe UI Variable Display', 'Arial Black', system-ui, sans-serif;
+    font-size: 64px; font-weight: 900; line-height: 1.12;
+    letter-spacing: -0.025em; text-transform: uppercase; color: #FFFFFF;
+    text-shadow: 0 8px 28px rgba(0,0,0,0.96), 0 0 10px rgba(0,0,0,0.96);
+  }
+  #cap .hl {
+    color: #FFD257;
+    text-shadow: 0 0 26px rgba(255,210,87,0.6), 0 8px 24px rgba(0,0,0,0.96);
+  }
+  .slam {
+    font-family: 'Arial Black', 'Segoe UI Variable Display', Impact, sans-serif;
+    font-weight: 900; letter-spacing: -0.035em; text-transform: uppercase;
+    line-height: 0.96;
+  }
+  .stamp {
+    display: inline-block; padding: 12px 32px;
+    border: 7px solid #FF595E; color: #FF595E;
+    font-family: 'Arial Black', Impact, sans-serif; font-weight: 900;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    background: rgba(18,5,8,0.68);
+    box-shadow: 0 0 46px rgba(255,89,94,0.48), inset 0 0 24px rgba(255,89,94,0.2);
+  }
+  .stamp.blue {
+    border-color: #4FE3FF; color: #4FE3FF; background: rgba(4,16,24,0.72);
+    box-shadow: 0 0 46px rgba(79,227,255,0.48), inset 0 0 24px rgba(79,227,255,0.2);
+  }
+  .stamp.gold {
+    border-color: #FFD257; color: #FFD257; background: rgba(22,16,4,0.72);
+    box-shadow: 0 0 46px rgba(255,210,87,0.48), inset 0 0 24px rgba(255,210,87,0.2);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <canvas id="plot" width="1080" height="1920"></canvas>
+    <div id="ui"></div>
+  </div>
+  <div class="vignette"></div>
+  <div id="scanlines"></div>
+  <div id="flash"></div>
+  <div id="badge"><span class="dot" id="bdot"></span><span id="btxt">AI IN 60 SECONDS</span></div>
+  <div id="brandRight">AI WITH SANKET</div>
+  <div id="cap"></div>
+  <div id="pbar"></div>
+</div>
+
+<script>
+// Exact mathematically verified Euclidean KNN dataset around query (0, 0)!
+// K=1 -> {R}         => RED WINS (1-0)
+// K=3 -> {R, B, B}   => BLUE WINS (2-1)
+// K=5 -> {R, B, B, R, R} => RED WINS (3-2)
+const PTS = [
+  // Exact 5 nearest neighbors (ranked by real Euclidean distance!)
+  { x:  0.17, y:  0.14, cls: 'R', rank: 1 }, // d=0.220
+  { x: -0.28, y:  0.19, cls: 'B', rank: 2 }, // d=0.338
+  { x: -0.18, y: -0.38, cls: 'B', rank: 3 }, // d=0.420
+  { x:  0.47, y: -0.30, cls: 'R', rank: 4 }, // d=0.558
+  { x:  0.52, y:  0.36, cls: 'R', rank: 5 }, // d=0.632
+  // Surrounding cluster dots (all farther: d >= 0.77)
+  { x:  0.72, y:  0.22, cls: 'R' }, { x:  0.65, y: -0.45, cls: 'R' },
+  { x:  0.80, y: -0.15, cls: 'R' }, { x:  0.45, y:  0.68, cls: 'R' },
+  { x:  0.78, y:  0.56, cls: 'R' }, { x:  0.26, y:  0.78, cls: 'R' },
+  { x:  0.54, y: -0.72, cls: 'R' }, { x:  0.86, y: -0.52, cls: 'R' },
+  { x:  0.28, y: -0.82, cls: 'R' },
+  { x: -0.68, y:  0.38, cls: 'B' }, { x: -0.58, y: -0.52, cls: 'B' },
+  { x: -0.78, y: -0.05, cls: 'B' }, { x: -0.48, y:  0.66, cls: 'B' },
+  { x: -0.82, y:  0.54, cls: 'B' }, { x: -0.74, y: -0.46, cls: 'B' },
+  { x: -0.32, y: -0.78, cls: 'B' }, { x: -0.60, y:  0.78, cls: 'B' },
+  { x: -0.86, y:  0.22, cls: 'B' }, { x: -0.12, y:  0.82, cls: 'B' },
+].map(p => ({ ...p, d: Math.hypot(p.x, p.y) }));
+
+const EMBERS = Array.from({length: 75}, (_, i) => ({
+  x: (i * 7919) % 1080,
+  y: (i * 104729) % 1920,
+  r: 1.2 + ((i * 29) % 100) / 36,
+  vy: 42 + ((i * 17) % 90),
+  vx: ((i % 2 ? 1 : -1) * (10 + (i % 18))),
+  op: 0.14 + ((i * 31) % 50) / 115,
+  c: i % 3 === 0 ? '79,227,255' : (i % 3 === 1 ? '255,210,87' : '255,89,94'),
+}));
+
+const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeExpo = t => clamp(t) === 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t));
+const easeInOut = t => -(Math.cos(Math.PI * clamp(t)) - 1) / 2;
+const springPop = t => {
+  t = clamp(t);
+  return 1 + Math.pow(2, -9 * t) * Math.sin((t * 10 - 0.75) * 2.1) * 0.44 * (t < 1 ? 1 : 0);
+};
+
+const RED = '#FF595E', BLUE = '#4FE3FF', GOLD = '#FFD257';
+const CX = 540, CY = 860, SCALE = 440; // Center of KNN scatter stage in Instagram safe zone!
+const toPx = p => [CX + p.x * SCALE, CY - p.y * SCALE];
+
+const ctx = document.getElementById('plot').getContext('2d');
+const ui = document.getElementById('ui');
+const cam = document.getElementById('cam');
+const flash = document.getElementById('flash');
+const capEl = document.getElementById('cap');
+const pbar = document.getElementById('pbar');
+const btxt = document.getElementById('btxt');
+const bdot = document.getElementById('bdot');
+const badge = document.getElementById('badge');
+
+function drawGridAndEmbers(t, gridAlpha=0.22, glowColor='rgba(79,227,255,0.12)') {
+  ctx.clearRect(0, 0, 1080, 1920);
+  // Dynamic subtle ambient glow orb behind chart
+  const g = ctx.createRadialGradient(CX, CY, 40, CX, CY, 620);
+  g.addColorStop(0, glowColor);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
+
+  // Subtle architectural dot/line grid
+  ctx.strokeStyle = `rgba(255,255,255,${(gridAlpha * 0.35).toFixed(3)})`;
+  ctx.lineWidth = 1;
+  const step = 90;
+  for (let x = 0; x <= 1080; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1920); ctx.stroke();
+  }
+  for (let y = 0; y <= 1920; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke();
+  }
+  // Axis hairlines crossing chart center
+  ctx.strokeStyle = `rgba(255,210,87,${(gridAlpha * 0.7).toFixed(3)})`;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(90, CY); ctx.lineTo(990, CY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(CX, 410); ctx.lineTo(CX, 1310); ctx.stroke();
+
+  // Floating embers
+  for (const e of EMBERS) {
+    const yy = ((e.y - t * e.vy) % 1920 + 1920) % 1920;
+    const xx = ((e.x + Math.sin(t * 0.9 + e.y) * e.vx) % 1080 + 1080) % 1080;
+    ctx.fillStyle = `rgba(${e.c},${e.op.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(xx, yy, e.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawPoints(t, kActive=0, radarProg=0, showLines=false, queryColor=GOLD, alpha=1.0, showQ=true, stretchX=1.0) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  // Optional radar sweep circle + rays
+  if (radarProg > 0) {
+    const rMax = radarProg * 420;
+    ctx.strokeStyle = `rgba(255,210,87,${(0.45 * (1 - clamp(radarProg - 0.65))).toFixed(3)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(CX, CY, rMax, 0, Math.PI * 2); ctx.stroke();
+    // Distance lines from ? to points
+    for (const p of PTS) {
+      const [px, py] = [CX + p.x * SCALE * stretchX, CY - p.y * SCALE];
+      const distPx = Math.hypot(px - CX, py - CY);
+      if (showLines || distPx <= rMax) {
+        const isIn = p.rank && p.rank <= kActive;
+        ctx.strokeStyle = isIn ? (p.cls === 'R' ? 'rgba(255,89,94,0.85)' : 'rgba(79,227,255,0.85)') : 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = isIn ? 4 : 1.3;
+        ctx.setLineDash(isIn ? [] : [6, 8]);
+        ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(px, py); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  // Draw all dataset points with outer glow halo
+  for (const p of PTS) {
+    const px = CX + p.x * SCALE * stretchX;
+    const py = CY - p.y * SCALE;
+    const isHit = kActive > 0 && p.rank && p.rank <= kActive;
+    const dim = kActive > 0 && !isHit ? 0.28 : 1.0;
+    const baseCol = p.cls === 'R' ? '255,89,94' : '79,227,255';
+    const r = isHit ? 26 : 15;
+    ctx.save(); ctx.globalAlpha = alpha * dim;
+    // Glow
+    const gg = ctx.createRadialGradient(px, py, 2, px, py, r * 2.5);
+    gg.addColorStop(0, `rgba(${baseCol},${isHit ? 0.72 : 0.42})`);
+    gg.addColorStop(1, `rgba(${baseCol},0)`);
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(px, py, r * 2.5, 0, Math.PI * 2); ctx.fill();
+    // Core
+    ctx.fillStyle = p.cls === 'R' ? RED : BLUE;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = isHit ? 3.5 : 1.5;
+    ctx.stroke();
+    // Rank badge inside active K nearest neighbors!
+    if (isHit) {
+      ctx.fillStyle = '#080B10';
+      ctx.font = '900 22px Arial Black, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(p.rank), px, py + 1);
+    }
+    ctx.restore();
+  }
+
+  // Query mystery point (?)
+  if (showQ) {
+    const pulse = 1 + 0.14 * Math.sin(t * 7.5);
+    const qr = 32 * pulse;
+    const qg = ctx.createRadialGradient(CX, CY, 4, CX, CY, 110);
+    qg.addColorStop(0, queryColor === RED ? 'rgba(255,89,94,0.8)' : queryColor === BLUE ? 'rgba(79,227,255,0.8)' : 'rgba(255,210,87,0.85)');
+    qg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = qg; ctx.beginPath(); ctx.arc(CX, CY, 110, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = queryColor;
+    ctx.beginPath(); ctx.arc(CX, CY, qr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4.5; ctx.stroke();
+    ctx.fillStyle = '#080B10';
+    ctx.font = '900 38px Arial Black, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('?', CX, CY + 2);
+  }
+  ctx.restore();
+}
+
+function drawKCircle(targetR, colorHex, fillRGBA) {
+  ctx.save();
+  ctx.fillStyle = fillRGBA;
+  ctx.strokeStyle = colorHex;
+  ctx.lineWidth = 5;
+  ctx.setLineDash([14, 10]);
+  ctx.beginPath(); ctx.arc(CX, CY, targetR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function buildBeats(tl) {
+  const s = Object.fromEntries(tl.scenes.map(x => [x.id, x]));
+  const lp = (a, b, u) => a + (b - a) * u;
+  const beats = [];
+  const add = (id, t0, t1, badge, flashAt, shakeAt, fn) =>
+    beats.push({id, t0, t1, badge, flashAt, shakeAt, fn});
+
+  // ── SCENE 1: HOOK ──
+  const k1a = s.k1_hook.start, k1b = s.k1_hook.end;
+  add('h1', k1a, lp(k1a, k1b, 0.36), 'STOP MEMORIZING MATH', true, k1a + 0.02, (u, t) => {
+    drawGridAndEmbers(t, 0.25, 'rgba(255,89,94,0.16)');
+    drawPoints(t, 0, 0, false, GOLD, 0.38, false);
+    const st = lerp(2.2, 1.0, easeExpo(clamp(u * 2.2)));
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:180px;gap:28px;text-align:center">
+      <div class="slam" style="font-size:66px;color:#FFFFFF">NEURAL<br>NETWORKS?</div>
+      <div class="stamp" style="font-size:84px;transform:scale(${st.toFixed(3)}) rotate(-6deg)">SKIP IT.</div>
+    </div>`;
+  });
+
+  add('h2', lp(k1a, k1b, 0.36), k1b, 'ALGORITHM EXPLAINED', true, lp(k1a, k1b, 0.36) + 0.04, (u, t) => {
+    drawGridAndEmbers(t, 0.26, 'rgba(255,210,87,0.18)');
+    drawPoints(t, 3, 1.0, true, GOLD, 0.92, true);
+    const pop = springPop(u * 2.2);
+    ui.innerHTML = `<div style="position:absolute;top:240px;width:100%;text-align:center;transform:scale(${pop.toFixed(3)})">
+      <div style="font-size:22px;letter-spacing:0.3em;color:#4FE3FF;font-weight:900;margin-bottom:10px">MEET THE LEGEND</div>
+      <div class="slam" style="font-size:86px;color:#FFD257;text-shadow:0 0 46px rgba(255,210,87,0.5),0 10px 30px rgba(0,0,0,0.9)">K-NEAREST<br><span style="color:#FFFFFF">NEIGHBORS</span></div>
+    </div>`;
+  });
+
+  // ── SCENE 2: SETUP & RADAR DISTANCE SWEEP ──
+  const k2a = s.k2_setup.start, k2b = s.k2_setup.end;
+  add('s1_drop', k2a, lp(k2a, k2b, 0.36), 'STEP 01 · NEW DATA', true, k2a + 0.14, (u, t) => {
+    drawGridAndEmbers(t, 0.26, 'rgba(79,227,255,0.15)');
+    const showQ = u > 0.12;
+    drawPoints(t, 0, 0, false, GOLD, 1.0, showQ);
+    ui.innerHTML = `<div style="position:absolute;top:240px;width:100%;text-align:center">
+      <div class="slam" style="font-size:74px"><span style="color:#FF595E">RED</span> OR <span style="color:#4FE3FF">BLUE?</span></div>
+      <div style="font-size:24px;color:rgba(255,255,255,0.75);font-weight:700;margin-top:10px;letter-spacing:0.12em">A MYSTERY POINT DROPS</div>
+    </div>`;
+  });
+
+  add('s2_radar', lp(k2a, k2b, 0.36), k2b, 'STEP 02 · DISTANCE RADAR', false, null, (u, t) => {
+    drawGridAndEmbers(t, 0.26, 'rgba(255,210,87,0.18)');
+    const rProg = easeInOut(clamp(u * 1.15));
+    drawPoints(t, 0, rProg, false, GOLD, 1.0, true);
+    const liveR = (rProg * 5.0).toFixed(2);
+    ui.innerHTML = `<div style="position:absolute;top:238px;width:100%;text-align:center">
+      <div style="font-size:22px;letter-spacing:0.26em;color:#FFD257;font-weight:900;margin-bottom:8px">EUCLIDEAN DISTANCE</div>
+      <div class="slam" style="font-size:64px;color:#FFFFFF">SCANNING <span style="color:#4FE3FF">${liveR}u</span></div>
+    </div>`;
+  });
+
+  // ── SCENE 3: THE VIRAL PLOT TWIST (K=1 RED → K=3 BLUE → K=5 RED!) ──
+  const k3a = s.k3_kflip.start, k3b = s.k3_kflip.end;
+  const kf1 = lp(k3a, k3b, 0.14);
+  const kf2 = lp(k3a, k3b, 0.40);
+  const kf3 = lp(k3a, k3b, 0.65);
+  const kf4 = lp(k3a, k3b, 0.88);
+
+  add('k_intro', k3a, kf1, 'PLOT TWIST', true, null, (u, t) => {
+    drawGridAndEmbers(t, 0.2, 'rgba(255,210,87,0.2)');
+    drawPoints(t, 0, 1, true, GOLD, 0.45, true);
+    const pop = springPop(u * 2.5);
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-bottom:160px;transform:scale(${pop.toFixed(3)})">
+      <div class="slam" style="font-size:108px;color:#FFD257;text-align:center;text-shadow:0 0 60px rgba(255,210,87,0.5)">WATCH<br><span style="color:#FFFFFF">THIS.</span></div>
+    </div>`;
+  });
+
+  add('k_1', kf1, kf2, 'TEST 1 · K = 1', true, kf1 + 0.05, (u, t) => {
+    drawGridAndEmbers(t, 0.26, 'rgba(255,89,94,0.24)');
+    drawKCircle(lerp(20, 128, easeExpo(clamp(u * 2.2))), RED, 'rgba(255,89,94,0.14)');
+    drawPoints(t, 1, 1.0, true, RED, 1.0, true);
+    const st = lerp(2.0, 1.0, easeExpo(clamp(u * 2.6)));
+    ui.innerHTML = `<div style="position:absolute;top:230px;width:100%;text-align:center">
+      <div class="slam" style="font-size:112px;color:#FFFFFF">K = <span style="color:#FF595E">1</span></div>
+      <div style="font-size:28px;font-weight:900;color:#FF595E;letter-spacing:0.14em;margin-top:4px">1 RED  ·  0 BLUE</div>
+    </div>
+    <div style="position:absolute;top:1275px;width:100%;text-align:center">
+      <div class="stamp" style="font-size:58px;transform:scale(${st.toFixed(3)}) rotate(-3deg)">VOTE: RED</div>
+    </div>`;
+  });
+
+  add('k_3', kf2, kf3, 'TEST 2 · K = 3', true, kf2 + 0.05, (u, t) => {
+    drawGridAndEmbers(t, 0.26, 'rgba(79,227,255,0.26)');
+    drawKCircle(lerp(128, 212, easeExpo(clamp(u * 2.2))), BLUE, 'rgba(79,227,255,0.15)');
+    drawPoints(t, 3, 1.0, true, BLUE, 1.0, true);
+    const st = lerp(2.0, 1.0, easeExpo(clamp(u * 2.6)));
+    ui.innerHTML = `<div style="position:absolute;top:230px;width:100%;text-align:center">
+      <div class="slam" style="font-size:112px;color:#FFFFFF">K = <span style="color:#4FE3FF">3</span></div>
+      <div style="font-size:28px;font-weight:900;color:#4FE3FF;letter-spacing:0.14em;margin-top:4px">2 BLUE  ·  1 RED</div>
+    </div>
+    <div style="position:absolute;top:1275px;width:100%;text-align:center">
+      <div class="stamp blue" style="font-size:58px;transform:scale(${st.toFixed(3)}) rotate(3deg)">FLIPS: BLUE!</div>
+    </div>`;
+  });
+
+  add('k_5', kf3, kf4, 'TEST 3 · K = 5', true, kf3 + 0.05, (u, t) => {
+    drawGridAndEmbers(t, 0.26, 'rgba(255,89,94,0.28)');
+    drawKCircle(lerp(212, 306, easeExpo(clamp(u * 2.2))), RED, 'rgba(255,89,94,0.15)');
+    drawPoints(t, 5, 1.0, true, RED, 1.0, true);
+    const st = lerp(2.0, 1.0, easeExpo(clamp(u * 2.6)));
+    ui.innerHTML = `<div style="position:absolute;top:230px;width:100%;text-align:center">
+      <div class="slam" style="font-size:112px;color:#FFFFFF">K = <span style="color:#FF595E">5</span></div>
+      <div style="font-size:28px;font-weight:900;color:#FF595E;letter-spacing:0.14em;margin-top:4px">3 RED  ·  2 BLUE</div>
+    </div>
+    <div style="position:absolute;top:1275px;width:100%;text-align:center">
+      <div class="stamp" style="font-size:54px;transform:scale(${st.toFixed(3)}) rotate(-3deg)">BACK TO RED!</div>
+    </div>`;
+  });
+
+  add('k_rule', kf4, k3b, 'THE GOLDEN RULE', true, null, (u, t) => {
+    drawGridAndEmbers(t, 0.2, 'rgba(255,210,87,0.22)');
+    drawKCircle(306, GOLD, 'rgba(255,210,87,0.08)');
+    drawPoints(t, 5, 1.0, true, GOLD, 0.35, true);
+    const pop = springPop(u * 2.2);
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:170px;gap:22px;transform:scale(${pop.toFixed(3)})">
+      <div class="stamp gold" style="font-size:58px">CHOOSE K WISELY</div>
+      <div style="font-size:28px;font-weight:800;color:#FFFFFF;letter-spacing:0.08em">K=1 → RED · K=3 → BLUE · K=5 → RED</div>
+    </div>`;
+  });
+
+  // ── SCENE 4: LAZY LEARNER + SLOW + FEATURE SCALING TRAP ──
+  const k4a = s.k4_secret.start, k4b = s.k4_secret.end;
+  const s4_1 = lp(k4a, k4b, 0.34);
+  const s4_2 = lp(k4a, k4b, 0.64);
+
+  add('lazy', k4a, s4_1, 'THE HIDDEN SECRET', true, k4a + 0.08, (u, t) => {
+    drawGridAndEmbers(t, 0.22, 'rgba(255,210,87,0.16)');
+    drawPoints(t, 0, 0, false, GOLD, 0.25, false);
+    const st = lerp(2.0, 1.0, easeExpo(clamp(u * 2.4)));
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:160px;gap:26px;text-align:center">
+      <div style="font-size:24px;letter-spacing:0.28em;color:#4FE3FF;font-weight:900">ZERO TRAINING PHASE</div>
+      <div class="stamp gold" style="font-size:74px;transform:scale(${st.toFixed(3)}) rotate(-4deg)">LAZY<br>LEARNER</div>
+      <div style="font-size:28px;font-weight:700;color:rgba(255,255,255,0.82);max-width:780px">Stores all data.<br>Does all work at prediction time.</div>
+    </div>`;
+  });
+
+  add('slow', s4_1, s4_2, 'BIG DATA WARNING', true, s4_1 + 0.05, (u, t) => {
+    drawGridAndEmbers(t, 0.2, 'rgba(255,89,94,0.20)');
+    const rows = Math.round(lerp(1000, 10000000, easeExpo(clamp(u * 1.4))));
+    const barW = Math.round(easeOut(clamp(u * 1.25)) * 780);
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:170px;gap:22px;text-align:center">
+      <div style="font-size:24px;letter-spacing:0.26em;color:#FF595E;font-weight:900">COMPUTE BOTTLENECK</div>
+      <div class="slam" style="font-size:94px;color:#FFD257">${rows.toLocaleString('en-US')}</div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:0.16em;color:rgba(255,255,255,0.8)">DISTANCES PER QUERY</div>
+      <div style="width:780px;height:28px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;border:1.5px solid rgba(255,89,94,0.5)">
+        <div style="width:${barW}px;height:100%;background:linear-gradient(90deg,#FFD257,#FF595E)"></div>
+      </div>
+      <div class="stamp" style="font-size:52px;margin-top:12px">GETS SLOW!</div>
+    </div>`;
+  });
+
+  add('scale', s4_2, k4b, 'PRO TIP · FEATURE SCALING', true, null, (u, t) => {
+    const stretch = lerp(1.0, 2.25, easeInOut(clamp((u - 0.15) * 1.8)));
+    drawGridAndEmbers(t, 0.24, 'rgba(79,227,255,0.18)');
+    drawPoints(t, 0, 0, false, GOLD, 0.72, true, stretch);
+    ui.innerHTML = `<div style="position:absolute;top:245px;width:100%;text-align:center">
+      <div style="font-size:22px;letter-spacing:0.28em;color:#4FE3FF;font-weight:900;margin-bottom:8px">ALWAYS NORMALIZE</div>
+      <div class="slam" style="font-size:74px;color:#FFFFFF"><span style="color:#FFD257">SALARY</span> CRUSHES <span style="color:#4FE3FF">AGE</span></div>
+      <div style="font-size:25px;color:rgba(255,255,255,0.8);font-weight:700;margin-top:12px">₹5,00,000 vs 25 yrs skews distance!</div>
+    </div>`;
+  });
+
+  // ── SCENE 5: REAL WORLD + FOLLOW CTA ──
+  const k5a = s.k5_realworld.start, k5b = s.k5_realworld.end;
+  const r1 = lp(k5a, k5b, 0.54);
+
+  add('usecases', k5a, r1, 'USED IN THE WILD', true, null, (u, t) => {
+    drawGridAndEmbers(t, 0.22, 'rgba(79,227,255,0.18)');
+    const c1 = clamp((u - 0.04) * 5), c2 = clamp((u - 0.24) * 5), c3 = clamp((u - 0.44) * 5);
+    const items = [
+      ['NETFLIX & SPOTIFY', 'Recommendations by similar taste', '#FF595E', c1],
+      ['SPAM & EMAIL FILTERS', 'Matches suspicious word vectors', '#4FE3FF', c2],
+      ['FRAUD DETECTION', 'Flags outlier transactions fast', '#FFD257', c3],
+    ];
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:170px;gap:28px">
+      <div class="slam" style="font-size:66px;margin-bottom:12px;text-align:center">REAL-WORLD <span style="color:#FFD257">POWER</span></div>
+      ${items.map(([ttl, sb, col, op]) => `
+        <div style="width:820px;padding:30px 36px;background:rgba(10,16,26,0.88);border-left:8px solid ${col};border-top:1px solid rgba(255,255,255,0.12);border-right:1px solid rgba(255,255,255,0.12);border-bottom:1px solid rgba(255,255,255,0.12);opacity:${op.toFixed(3)};transform:translateX(${Math.round((1-op)*-40)}px);box-shadow:0 16px 40px rgba(0,0,0,0.45)">
+          <div class="slam" style="font-size:38px;color:${col}">${ttl}</div>
+          <div style="font-size:24px;color:rgba(255,255,255,0.82);margin-top:6px;font-weight:600">${sb}</div>
+        </div>`).join('')}
+    </div>`;
+  });
+
+  add('cta', r1, k5b, '', true, r1 + 0.04, (u, t) => {
+    drawGridAndEmbers(t, 0.25, 'rgba(255,210,87,0.25)');
+    drawPoints(t, 5, 1, true, GOLD, 0.14, true);
+    const pop = springPop(u * 2.1);
+    ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:130px;gap:26px;text-align:center;transform:scale(${pop.toFixed(3)})">
+      <div style="font-size:22px;letter-spacing:0.32em;color:#4FE3FF;font-weight:900">SIMPLE · VISUAL · EFFECTIVE</div>
+      <div class="slam" style="font-size:84px;line-height:0.98">FOLLOW<br><span style="color:#FFD257">AI WITH<br>SANKET</span></div>
+      <div class="stamp gold" style="font-size:38px;margin-top:8px">AI IN 60 SECONDS</div>
+      <div style="font-size:22px;color:rgba(255,255,255,0.7);font-weight:700;margin-top:10px">SAVE THIS FOR INTERVIEWS</div>
+    </div>`;
+  });
+
+  return beats;
+}
+
+let BEATS = null, CAPS = null;
+
+window.renderAt = function(t) {
+  const tl = window.TIMELINE;
+  if (!tl) return;
+  if (!BEATS) {
+    BEATS = buildBeats(tl);
+    CAPS = tl.scenes.flatMap(s => s.caps);
+  }
+  pbar.style.width = `${clamp(t / tl.total_duration) * 100}%`;
+
+  let idx = BEATS.findIndex(b => t >= b.t0 && t < b.t1);
+  if (idx === -1) idx = BEATS.length - 1;
+  const cur = BEATS[idx];
+  const u = clamp((t - cur.t0) / Math.max(0.01, cur.t1 - cur.t0));
+  const dt = t - cur.t0;
+
+  cur.fn(u, t);
+
+  // Light-leak hit flash
+  flash.style.opacity = (cur.flashAt && dt < 0.20 ? (1 - dt / 0.20) * 0.48 : 0).toFixed(3);
+
+  // Impact micro camera shake
+  let sx = 0, sy = 0, sc = 1;
+  for (const b of BEATS) {
+    if (b.shakeAt != null && t >= b.shakeAt && t < b.shakeAt + 0.25) {
+      const p = (t - b.shakeAt) / 0.25;
+      const amp = (1 - p) * 16;
+      sx = Math.sin(t * 98) * amp;
+      sy = Math.cos(t * 116) * amp * 0.7;
+      sc = 1 + (1 - p) * 0.03;
+    }
+  }
+  cam.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+
+  // Top-left live pill
+  const br = document.getElementById('brandRight');
+  if (cur.badge) {
+    badge.style.opacity = '1';
+    br.style.opacity = '1';
+    btxt.textContent = cur.badge;
+    bdot.style.opacity = (0.45 + 0.55 * Math.abs(Math.sin(t * 4.2))).toFixed(2);
+  } else {
+    badge.style.opacity = '0';
+    br.style.opacity = '0';
+  }
+
+  // Spring-pop kinetic captions inside Instagram Safe Zone
+  const c = CAPS.find(x => t >= x.start - 0.02 && t <= x.end + 0.04);
+  if (c && cur.id !== 'cta') {
+    const cu = clamp((t - c.start) / 0.14);
+    capEl.innerHTML = c.text.replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>');
+    capEl.style.opacity = '1';
+    capEl.style.transform = `translateX(-50%) scale(${lerp(0.84, 1.0, springPop(cu)).toFixed(3)})`;
+  } else {
+    capEl.style.opacity = '0';
+  }
+};
+</script>
+</body>
+</html>

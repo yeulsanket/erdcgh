@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=1080, initial-scale=1.0"/>
+<title>AI WITH SANKET — 10 ML Algorithms Visually</title>
+<style>
+  :root {
+    --bg: #070B14;
+    --navy: #101B32;
+    --blue: #287BFF;
+    --cyan: #35D8FF;
+    --white: #FFFFFF;
+    --red: #FF4D6A;
+    --amber: #FFB020;
+    --green: #22E5A8;
+    --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Consolas", "Cascadia Code", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: var(--bg); color: var(--white); font-family: var(--font-display);
+  }
+  #viewport { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #112142 0%, #070B14 78%); }
+  #bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(53,216,255,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(53,216,255,0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  #progress-track { position: absolute; top: 0; left: 0; right: 0; height: 8px; background: rgba(255,255,255,0.08); z-index: 60; }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow: 0 0 18px rgba(53,216,255,0.9); }
+
+  #top-bar {
+    position: absolute; top: 56px; left: 56px; right: 56px; height: 76px;
+    display: flex; align-items: center; justify-content: space-between; z-index: 50;
+  }
+  .brand-chip {
+    display: flex; align-items: center; gap: 14px; padding: 10px 22px 10px 12px;
+    border-radius: 999px; background: rgba(10,18,36,0.88);
+    border: 1.5px solid rgba(53,216,255,0.42);
+  }
+  .brand-logo-svg { width: 42px; height: 42px; display: block; }
+  .brand-text { font-size: 24px; font-weight: 800; letter-spacing: 2.2px; }
+  .brand-text span { color: var(--cyan); }
+  .eq-bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; margin-left: 4px; }
+  .eq-bar { width: 4px; border-radius: 4px; background: linear-gradient(180deg, var(--cyan), var(--blue)); height: 6px; }
+  #act-pill {
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(40,123,255,0.22); border: 1.5px solid rgba(53,216,255,0.52);
+    font-size: 20px; font-weight: 800; letter-spacing: 1.4px; color: var(--cyan); text-transform: uppercase;
+  }
+
+  /* Header block */
+  #algo-header {
+    position: absolute; left: 52px; right: 52px; top: 170px; text-align: center; z-index: 30;
+  }
+  #algo-kicker {
+    display: inline-block; padding: 7px 22px; border-radius: 999px;
+    background: rgba(40,123,255,0.20); border: 1.5px solid rgba(53,216,255,0.50);
+    color: var(--cyan); font-size: 21px; font-weight: 800; letter-spacing: 2.2px;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  #algo-title {
+    font-size: 72px; font-weight: 900; line-height: 1.02; text-transform: uppercase;
+    text-shadow: 0 8px 34px rgba(0,0,0,0.85), 0 0 38px rgba(40,123,255,0.36);
+  }
+  #algo-title span { color: var(--cyan); }
+  #algo-sub { margin-top: 10px; font-size: 28px; font-weight: 600; color: rgba(255,255,255,0.82); }
+
+  /* Main Live Algorithm Canvas Card */
+  #canvas-card {
+    position: absolute; left: 56px; top: 410px; width: 968px; height: 830px;
+    border-radius: 36px; overflow: hidden;
+    background: linear-gradient(160deg, rgba(16,27,50,0.92) 0%, rgba(7,11,20,0.96) 100%);
+    border: 2.5px solid rgba(53,216,255,0.52);
+    box-shadow: 0 28px 75px rgba(0,0,0,0.72), 0 0 54px rgba(40,123,255,0.24);
+    z-index: 25;
+  }
+  #ml-canvas { display: block; width: 968px; height: 830px; }
+
+  /* Live metric HUD bar underneath canvas */
+  #hud-bar {
+    position: absolute; left: 56px; right: 56px; top: 1268px; height: 96px;
+    border-radius: 24px;
+    background: rgba(12,21,42,0.92); border: 1.5px solid rgba(53,216,255,0.36);
+    padding: 0 34px; display: flex; align-items: center; justify-content: space-between;
+    z-index: 30;
+  }
+  #hud-left { font-size: 26px; font-weight: 800; color: rgba(255,255,255,0.9); }
+  #hud-right { font-family: var(--font-mono); font-size: 28px; font-weight: 900; color: var(--green); }
+
+  /* Clean Brand Outro Overlay (NO person photo, NO save text!) */
+  #outro-layer {
+    position: absolute; inset: 0; display: none; z-index: 40;
+    background: radial-gradient(circle at 50% 42%, #112246 0%, #070B14 78%);
+  }
+  #outro-layer.active { display: block; }
+
+  /* Instagram-safe Subtitle Band */
+  #subtitle-zone {
+    position: absolute; left: 58px; right: 58px; top: 1418px; height: 200px;
+    display: flex; align-items: center; justify-content: center; z-index: 55; pointer-events: none;
+  }
+  #subtitle-box {
+    max-width: 965px; padding: 20px 32px; border-radius: 26px;
+    background: rgba(7,11,20,0.90); border: 1.5px solid rgba(53,216,255,0.36);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.68);
+    text-align: center; font-size: 40px; font-weight: 800; line-height: 1.28;
+    color: var(--white); text-wrap: balance;
+  }
+  #subtitle-box .kw {
+    color: var(--cyan); background: rgba(40,123,255,0.25);
+    border: 1.5px solid rgba(53,216,255,0.52); padding: 1px 12px; border-radius: 12px;
+    text-shadow: 0 0 18px rgba(53,216,255,0.6); display: inline-block; line-height: 1.15;
+  }
+  #bottom-mark {
+    position: absolute; bottom: 84px; left: 0; right: 0; text-align: center;
+    font-size: 20px; font-weight: 700; letter-spacing: 3.4px; color: rgba(255,255,255,0.34); z-index: 45;
+  }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(53,216,255,0.38), transparent 65%); opacity: 0; pointer-events: none; z-index: 48; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="bg-grid"></div>
+  <div id="progress-track"><div id="progress-fill"></div></div>
+
+  <div id="top-bar">
+    <div class="brand-chip">
+      <svg class="brand-logo-svg" viewBox="0 0 48 48">
+        <defs><linearGradient id="lgHex" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+        <polygon points="24,3 43,14 43,34 24,45 5,34 5,14" fill="rgba(40,123,255,0.22)" stroke="url(#lgHex)" stroke-width="3"/>
+        <circle cx="24" cy="24" r="6" fill="#FFFFFF"/>
+        <circle cx="15" cy="18" r="3" fill="#35D8FF"/>
+        <circle cx="33" cy="18" r="3" fill="#35D8FF"/>
+        <circle cx="24" cy="34" r="3" fill="#287BFF"/>
+        <line x1="24" y1="24" x2="15" y2="18" stroke="#35D8FF" stroke-width="2"/>
+        <line x1="24" y1="24" x2="33" y2="18" stroke="#35D8FF" stroke-width="2"/>
+        <line x1="24" y1="24" x2="24" y2="34" stroke="#35D8FF" stroke-width="2"/>
+      </svg>
+      <div class="brand-text">AI WITH <span>SANKET</span></div>
+      <div class="eq-bars" id="eq-bars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+    </div>
+    <div id="act-pill">HOOK</div>
+  </div>
+
+  <div id="algo-header">
+    <div id="algo-kicker">RAPID VISUAL MASTERCLASS</div>
+    <div id="algo-title">10 ML <span>ALGORITHMS</span></div>
+    <div id="algo-sub">Animated live in 90 seconds</div>
+  </div>
+
+  <div id="canvas-card"><canvas id="ml-canvas" width="968" height="830"></canvas></div>
+
+  <div id="hud-bar">
+    <div id="hud-left">USE CASE: Quick visual intuition</div>
+    <div id="hud-right">10 / 10 ALGOS</div>
+  </div>
+
+  <!-- Clean Emblem Brand Outro (NO photo, NO small save text!) -->
+  <div id="outro-layer">
+    <svg viewBox="0 0 1080 760" style="position:absolute; left:0; top:208px; width:1080px; height:760px; pointer-events:none;">
+      <defs><linearGradient id="oGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+      <circle id="o-r1" cx="540" cy="360" r="268" fill="none" stroke="url(#oGrad)" stroke-width="4" stroke-dasharray="28 18"/>
+      <circle id="o-r2" cx="540" cy="360" r="306" fill="none" stroke="rgba(40,123,255,0.35)" stroke-width="2.5" stroke-dasharray="8 16"/>
+    </svg>
+    <div id="o-halo" style="position:absolute; left:540px; top:568px; width:490px; height:490px; border-radius:50%; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(53,216,255,0.5) 0%, rgba(40,123,255,0.22) 55%, transparent 76%);"></div>
+    <div id="o-emb" style="position:absolute; left:540px; top:568px; width:410px; height:410px; border-radius:50%; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; border:4px solid rgba(53,216,255,0.85); box-shadow:0 0 70px rgba(53,216,255,0.48), 0 28px 65px rgba(0,0,0,0.7); background:radial-gradient(circle at 50% 42%, #132548 0%, #070B14 78%);">
+      <svg viewBox="0 0 200 200" style="width:270px; height:270px;">
+        <defs><linearGradient id="hG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+        <polygon points="100,14 176,57 176,143 100,186 24,143 24,57" fill="rgba(40,123,255,0.16)" stroke="url(#hG)" stroke-width="7" stroke-linejoin="round"/>
+        <polygon points="100,38 156,70 156,130 100,162 44,130 44,70" fill="none" stroke="rgba(53,216,255,0.32)" stroke-width="2.5" stroke-dasharray="10 8"/>
+        <line x1="100" y1="100" x2="62" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="100" y1="100" x2="138" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="100" y1="100" x2="100" y2="144" stroke="#287BFF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="62" y1="76" x2="138" y2="76" stroke="rgba(53,216,255,0.45)" stroke-width="3" stroke-dasharray="6 6"/>
+        <circle cx="62" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+        <circle cx="138" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+        <circle cx="100" cy="144" r="12" fill="#101B32" stroke="#287BFF" stroke-width="4.5"/>
+        <circle cx="100" cy="100" r="21" fill="#FFFFFF" stroke="#35D8FF" stroke-width="5"/>
+      </svg>
+    </div>
+    <div id="o-brand" style="position:absolute; left:56px; right:56px; top:893px; text-align:center;">
+      <div style="font-size:84px; font-weight:900; letter-spacing:4px; text-shadow:0 0 42px rgba(40,123,255,0.65);">AI WITH <span style="color:var(--cyan);">SANKET</span></div>
+      <div style="margin-top:18px; font-size:28px; font-weight:700; letter-spacing:3.2px; color:rgba(255,255,255,0.86);">LEARN SMARTER. BUILD BETTER. THINK AI.</div>
+      <div style="display:inline-block; margin-top:52px; padding:22px 48px; border-radius:999px; background:linear-gradient(90deg, var(--blue), var(--cyan)); color:#070B14; font-size:32px; font-weight:900; letter-spacing:1.6px; box-shadow:0 0 46px rgba(53,216,255,0.6);">FOLLOW FOR MORE AI &amp; TECH</div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="subtitle-zone"><div id="subtitle-box"></div></div>
+  <div id="bottom-mark">AI WITH SANKET • ML ALGORITHMS VISUALIZED</div>
+</div>
+
+<script>
+window.TIMELINE = null;
+const C = document.getElementById('ml-canvas');
+const ctx = C.getContext('2d');
+const W = 968, H = 830;
+
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIO = x => { const t = clamp(x); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; };
+
+function mulberry32(a) { return function() { let t = a += 0x6D2B79F5; t = Math.imul(t ^ t>>>15, t|1); t ^= t + Math.imul(t ^ t>>>7, t|61); return ((t ^ t>>>14)>>>0) / 4294967296; }; }
+
+// Precompute deterministic datasets
+const rng = mulberry32(777);
+const LIN_PTS = Array.from({ length: 18 }, (_, i) => {
+  const x = 0.08 + (i / 17) * 0.84;
+  const y = 0.14 + 0.72 * x + (rng() - 0.5) * 0.18;
+  return { x, y: clamp(y, 0.08, 0.92) };
+});
+const LOG_PTS = [
+  ...Array.from({ length: 11 }, () => ({ x: 0.08 + rng() * 0.36, y: 0.14 + (rng()-0.5)*0.06, c: 0 })),
+  ...Array.from({ length: 11 }, () => ({ x: 0.54 + rng() * 0.38, y: 0.86 + (rng()-0.5)*0.06, c: 1 })),
+];
+const KNN_PTS = [
+  {x:0.20,y:0.28,c:0},{x:0.31,y:0.44,c:0},{x:0.42,y:0.30,c:0},{x:0.26,y:0.62,c:0},{x:0.46,y:0.58,c:0},{x:0.18,y:0.78,c:0},{x:0.38,y:0.72,c:0},
+  {x:0.66,y:0.26,c:1},{x:0.76,y:0.46,c:1},{x:0.58,y:0.46,c:1},{x:0.78,y:0.68,c:1},{x:0.62,y:0.76,c:1},{x:0.84,y:0.28,c:1},{x:0.54,y:0.26,c:1},
+];
+const KNN_Q = { x: 0.49, y: 0.49 };
+
+const KM_RAW = [
+  ...Array.from({ length: 11 }, () => ({ x: 0.24 + (rng()-0.5)*0.18, y: 0.28 + (rng()-0.5)*0.18 })),
+  ...Array.from({ length: 11 }, () => ({ x: 0.72 + (rng()-0.5)*0.18, y: 0.32 + (rng()-0.5)*0.18 })),
+  ...Array.from({ length: 11 }, () => ({ x: 0.49 + (rng()-0.5)*0.22, y: 0.73 + (rng()-0.5)*0.18 })),
+];
+const KM_C_INIT = [{x:0.46,y:0.22},{x:0.58,y:0.45},{x:0.30,y:0.66}];
+const KM_C_END  = [{x:0.24,y:0.28},{x:0.72,y:0.32},{x:0.49,y:0.73}];
+const KM_COLORS = ['#35D8FF', '#FF4D6A', '#22E5A8'];
+
+const PCA_PTS = Array.from({ length: 28 }, (_, i) => {
+  const s = -0.36 + (i / 27) * 0.72 + (rng()-0.5)*0.05;
+  const n = (rng() - 0.5) * 0.22;
+  const ang = -0.58;
+  return { x: 0.5 + s*Math.cos(ang) - n*Math.sin(ang), y: 0.5 + s*Math.sin(ang) + n*Math.cos(ang), s, n };
+});
+
+function clearGraph(axes = true) {
+  ctx.clearRect(0, 0, W, H);
+  // Subtle coordinate grid
+  ctx.strokeStyle = 'rgba(53,216,255,0.08)';
+  ctx.lineWidth = 1.5;
+  for (let x = 80; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x, H - 40); ctx.stroke(); }
+  for (let y = 80; y < H; y += 80) { ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke(); }
+  if (axes) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(76, 66); ctx.lineTo(76, H - 76); ctx.lineTo(W - 66, H - 76); ctx.stroke();
+  }
+}
+const px = u => 92 + u * (W - 184);
+const py = v => (H - 96) - v * (H - 188);
+
+function dot(x, y, r, color, glow = 16) {
+  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = glow;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function textC(str, x, y, size, color='#FFFFFF', weight='800', align='center') {
+  ctx.save(); ctx.fillStyle = color; ctx.font = `${weight} ${size}px Bahnschrift, "Segoe UI", sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(str, x, y); ctx.restore();
+}
+
+// ---------- 10 LIVE ALGORITHM RENDERERS ----------
+
+function drawHook(p, t) {
+  clearGraph(false);
+  const cols = 2, rows = 3, cw = 420, ch = 228, gx = 40, gy = 30;
+  const labels = ['LINEAR REG', 'LOGISTIC REG', 'KNN VOTE', 'DECISION TREE', 'K-MEANS', 'NEURAL NET'];
+  const colors = ['#35D8FF','#22E5A8','#FFB020','#287BFF','#FF4D6A','#35D8FF'];
+  for (let i = 0; i < 6; i++) {
+    const c = i % cols, r = Math.floor(i / cols);
+    const x0 = 44 + c * (cw + gx), y0 = 48 + r * (ch + gy);
+    const pop = easeOut(clamp((p * 6.5 - i * 0.55)));
+    ctx.save(); ctx.globalAlpha = pop;
+    ctx.fillStyle = 'rgba(10,20,40,0.92)'; ctx.strokeStyle = colors[i]; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, 24); ctx.fill(); ctx.stroke();
+    // Mini live wave / dots inside each card
+    if (i === 0) {
+      ctx.strokeStyle = '#35D8FF'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0+40,y0+175); ctx.lineTo(x0+380,y0+85+Math.sin(t*4)*14); ctx.stroke();
+      for(let k=0;k<7;k++) dot(x0+60+k*50, y0+170-k*14+(k%2?14:-10), 6, '#FFFFFF', 8);
+    } else if (i === 1) {
+      ctx.strokeStyle = '#22E5A8'; ctx.lineWidth = 4; ctx.beginPath();
+      for(let k=0;k<=40;k++){const u=k/40; const sx=x0+40+u*340; const sy=y0+180-(1/(1+Math.exp(-(u-0.5)*10)))*100; k?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);} ctx.stroke();
+    } else if (i === 2) {
+      const rr = 34 + Math.sin(t*5)*12; ctx.strokeStyle = '#FFB020'; ctx.lineWidth = 3; ctx.setLineDash([8,6]);
+      ctx.beginPath(); ctx.arc(x0+210, y0+130, rr, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      dot(x0+210,y0+130,9,'#FFFFFF',14); dot(x0+185,y0+110,7,'#35D8FF',8); dot(x0+240,y0+142,7,'#35D8FF',8); dot(x0+220,y0+160,7,'#FF4D6A',8);
+    } else if (i === 3) {
+      ctx.strokeStyle = '#287BFF'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x0+210,y0+74); ctx.lineTo(x0+125,y0+148); ctx.moveTo(x0+210,y0+74); ctx.lineTo(x0+295,y0+148); ctx.stroke();
+      dot(x0+210,y0+74,10,'#35D8FF',10); dot(x0+125,y0+148,10,'#22E5A8',10); dot(x0+295,y0+148,10,'#FF4D6A',10);
+    } else if (i === 4) {
+      const cc = [{x:x0+120,y:y0+115,cl:'#35D8FF'},{x:x0+295,y:y0+125,cl:'#FF4D6A'},{x:x0+210,y:y0+175,cl:'#22E5A8'}];
+      cc.forEach(g=>{for(let k=0;k<4;k++) dot(g.x+Math.cos(t*2+k*1.7)*22,g.y+Math.sin(t*2+k*1.7)*18,6,g.cl,6);});
+    } else {
+      const layers=[3,4,2];
+      layers.forEach((n,li)=>{const lx=x0+95+li*115; for(let j=0;j<n;j++){const ly=y0+136+(j-(n-1)/2)*34; dot(lx,ly,8,li===2?'#22E5A8':'#35D8FF',10);}});
+    }
+    textC(labels[i], x0 + cw/2, y0 + 36, 24, colors[i]);
+    ctx.restore();
+  }
+}
+
+function drawLinReg(p, t) {
+  clearGraph(true);
+  const k = easeIO(clamp(p / 0.80));
+  const m = lerp(0.08, 0.72, k), b = lerp(0.56, 0.14, k);
+  let mse = 0;
+  // Residual error lines
+  ctx.lineWidth = 2.5;
+  LIN_PTS.forEach(pt => {
+    const yh = m * pt.x + b;
+    mse += (pt.y - yh) ** 2;
+    ctx.strokeStyle = 'rgba(255,77,106,0.72)';
+    ctx.beginPath(); ctx.moveTo(px(pt.x), py(pt.y)); ctx.lineTo(px(pt.x), py(yh)); ctx.stroke();
+    dot(px(pt.x), py(pt.y), 9, '#FFFFFF', 14);
+  });
+  mse /= LIN_PTS.length;
+  // Glowing best-fit line
+  ctx.save(); ctx.strokeStyle = '#35D8FF'; ctx.lineWidth = 8; ctx.shadowColor = '#35D8FF'; ctx.shadowBlur = 24;
+  ctx.beginPath(); ctx.moveTo(px(0.03), py(m*0.03+b)); ctx.lineTo(px(0.97), py(m*0.97+b)); ctx.stroke(); ctx.restore();
+  textC(`y = ${m.toFixed(2)}x + ${b.toFixed(2)}`, W/2, 92, 34, '#35D8FF');
+  return { left: 'USE CASE: Price, Salary & Sales prediction', right: `MSE: ${(mse*62).toFixed(2)}` };
+}
+
+function drawLogReg(p, t) {
+  clearGraph(true);
+  const k = easeIO(clamp(p / 0.75));
+  // Threshold line y = 0.5
+  ctx.strokeStyle = 'rgba(255,176,32,0.75)'; ctx.lineWidth = 3; ctx.setLineDash([12,10]);
+  ctx.beginPath(); ctx.moveTo(px(0), py(0.5)); ctx.lineTo(px(1), py(0.5)); ctx.stroke(); ctx.setLineDash([]);
+  textC('P = 0.5 Threshold', px(0.18), py(0.54), 24, '#FFB020');
+  // S-curve sigmoid drawing live
+  ctx.save(); ctx.strokeStyle = '#35D8FF'; ctx.lineWidth = 8; ctx.shadowColor = '#35D8FF'; ctx.shadowBlur = 22;
+  ctx.beginPath();
+  const maxStep = Math.floor(80 * k);
+  for (let i = 0; i <= maxStep; i++) {
+    const u = i / 80;
+    const s = 1 / (1 + Math.exp(-(u - 0.48) * 14));
+    i === 0 ? ctx.moveTo(px(u), py(0.08 + s * 0.84)) : ctx.lineTo(px(u), py(0.08 + s * 0.84));
+  }
+  ctx.stroke(); ctx.restore();
+  LOG_PTS.forEach(pt => dot(px(pt.x), py(pt.y), 11, pt.c ? '#22E5A8' : '#FF4D6A', 16));
+  textC('CLASS 0 (NO)', px(0.24), py(0.05), 26, '#FF4D6A');
+  textC('CLASS 1 (YES)', px(0.76), py(0.95), 26, '#22E5A8');
+  return { left: 'USE CASE: Spam, Fraud & Churn detection', right: 'OUTPUT: 0 → 1 PROB' };
+}
+
+function drawKNN(p, t) {
+  clearGraph(true);
+  const k = easeIO(clamp(p / 0.72));
+  const dists = KNN_PTS.map(pt => ({ ...pt, d: Math.hypot(pt.x - KNN_Q.x, pt.y - KNN_Q.y) })).sort((a,b)=>a.d-b.d);
+  const nearest = dists.slice(0, 5);
+  const rad = lerp(0.02, nearest[4].d + 0.02, k);
+  // Expanding neighbor ring
+  ctx.save(); ctx.strokeStyle = '#FFB020'; ctx.lineWidth = 5; ctx.setLineDash([12,10]);
+  ctx.fillStyle = 'rgba(255,176,32,0.08)';
+  ctx.beginPath(); ctx.arc(px(KNN_Q.x), py(KNN_Q.y), rad * (W - 184), 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  // Lines to K=5 neighbors
+  if (p > 0.28) {
+    nearest.forEach((pt, idx) => {
+      if (p < 0.28 + idx * 0.06) return;
+      ctx.strokeStyle = pt.c ? '#FF4D6A' : '#35D8FF'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(px(KNN_Q.x), py(KNN_Q.y)); ctx.lineTo(px(pt.x), py(pt.y)); ctx.stroke();
+    });
+  }
+  KNN_PTS.forEach(pt => dot(px(pt.x), py(pt.y), 12, pt.c ? '#FF4D6A' : '#35D8FF', 16));
+  const qCol = p > 0.76 ? '#35D8FF' : '#FFFFFF';
+  dot(px(KNN_Q.x), py(KNN_Q.y), 18 + Math.sin(t*8)*2, qCol, 28);
+  textC(p > 0.76 ? '★ CLASS: BLUE (3/5)' : '? NEW POINT', px(KNN_Q.x), py(KNN_Q.y) - 42, 26, qCol);
+  return { left: 'USE CASE: Recommendations & Similarity', right: 'K=5 → 3 BLUE vs 2 RED' };
+}
+
+function drawTree(p, t) {
+  clearGraph(false);
+  const nodes = [
+    { x: 484, y: 120, lbl: 'AGE > 30?', c: '#35D8FF', w: 260 },
+    { x: 250, y: 390, lbl: 'STUDENT?', c: '#287BFF', w: 230 },
+    { x: 718, y: 390, lbl: 'SALARY > 50K?', c: '#35D8FF', w: 270 },
+    { x: 140, y: 660, lbl: 'SKIP', c: '#FF4D6A', w: 160 },
+    { x: 365, y: 660, lbl: 'MAYBE', c: '#FFB020', w: 170 },
+    { x: 595, y: 660, lbl: 'SKIP', c: '#FF4D6A', w: 160 },
+    { x: 825, y: 660, lbl: 'BUY ✓', c: '#22E5A8', w: 175 },
+  ];
+  const edges = [[0,1,'NO'],[0,2,'YES'],[1,3,'NO'],[1,4,'YES'],[2,5,'NO'],[2,6,'YES']];
+  edges.forEach(([a,b,lbl], i) => {
+    const active = (i === 1 && p > 0.25) || (i === 5 && p > 0.62);
+    ctx.strokeStyle = active ? '#22E5A8' : 'rgba(53,216,255,0.34)';
+    ctx.lineWidth = active ? 8 : 4;
+    ctx.beginPath(); ctx.moveTo(nodes[a].x, nodes[a].y+42); ctx.lineTo(nodes[b].x, nodes[b].y-42); ctx.stroke();
+    textC(lbl, (nodes[a].x+nodes[b].x)/2 + (lbl==='NO'?-30:30), (nodes[a].y+nodes[b].y)/2, 22, active ? '#22E5A8' : '#8BA4C7');
+  });
+  nodes.forEach((n, i) => {
+    const hit = (i===0) || (i===2 && p>0.25) || (i===6 && p>0.62);
+    ctx.fillStyle = hit ? 'rgba(18,38,68,0.98)' : 'rgba(10,18,36,0.9)';
+    ctx.strokeStyle = hit && i===6 ? '#22E5A8' : n.c; ctx.lineWidth = hit ? 5 : 2.5;
+    ctx.beginPath(); ctx.roundRect(n.x - n.w/2, n.y - 44, n.w, 88, 22); ctx.fill(); ctx.stroke();
+    textC(n.lbl, n.x, n.y, 28, hit && i===6 ? '#22E5A8' : '#FFFFFF');
+  });
+  return { left: 'USE CASE: Loan approval & rule systems', right: p > 0.62 ? 'LEAF: BUY ✓' : 'SPLITTING...' };
+}
+
+function drawRForest(p, t) {
+  clearGraph(false);
+  const votes = ['YES','YES','NO','YES','YES'];
+  const vCols = ['#22E5A8','#22E5A8','#FF4D6A','#22E5A8','#22E5A8'];
+  for (let i = 0; i < 5; i++) {
+    const cx = 112 + i * 186, pop = easeOut(clamp(p * 3 - i * 0.28));
+    ctx.save(); ctx.globalAlpha = pop;
+    ctx.fillStyle = 'rgba(12,24,48,0.94)'; ctx.strokeStyle = vCols[i]; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(cx - 78, 120, 156, 360, 22); ctx.fill(); ctx.stroke();
+    // Mini tree inside
+    ctx.strokeStyle = 'rgba(53,216,255,0.6)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx,210); ctx.lineTo(cx-40,285); ctx.moveTo(cx,210); ctx.lineTo(cx+40,285);
+    ctx.moveTo(cx-40,285); ctx.lineTo(cx-54,345); ctx.moveTo(cx+40,285); ctx.lineTo(cx+54,345); ctx.stroke();
+    dot(cx,210,10,'#35D8FF',12); dot(cx-40,285,8,'#287BFF',8); dot(cx+40,285,8,'#287BFF',8);
+    dot(cx-54,345,7,vCols[i],8); dot(cx+54,345,7,vCols[i],8);
+    textC(`TREE ${i+1}`, cx, 162, 22, '#FFFFFF');
+    textC(votes[i], cx, 430, 32, vCols[i]);
+    ctx.restore();
+  }
+  // Majority vote bar
+  const k = easeOut(clamp((p - 0.48) / 0.35));
+  ctx.fillStyle = 'rgba(34,229,168,0.16)'; ctx.strokeStyle = '#22E5A8'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(134, 560, 700, 160, 30); ctx.fill(); ctx.stroke();
+  textC('MAJORITY VOTE RESULT', W/2, 610, 26, '#35D8FF');
+  textC(`YES WINS!  (${Math.round(lerp(0,4,k))} / 5 TREES)`, W/2, 672, 46, '#22E5A8');
+  return { left: 'USE CASE: Tabular data & high accuracy', right: 'ENSEMBLE: 4/5 YES' };
+}
+
+function drawSVM(p, t) {
+  clearGraph(true);
+  const k = easeIO(clamp(p / 0.72));
+  const ang = lerp(-0.18, -0.78, k);
+  const margin = lerp(0.05, 0.145, k);
+  // Cluster 0 (bottom-left) & Cluster 1 (top-right)
+  const c0 = [{x:0.16,y:0.22},{x:0.24,y:0.32},{x:0.32,y:0.18},{x:0.18,y:0.46},{x:0.38,y:0.36}];
+  const c1 = [{x:0.64,y:0.62},{x:0.78,y:0.56},{x:0.84,y:0.76},{x:0.62,y:0.82},{x:0.74,y:0.74}];
+  const cx = 0.50, cy = 0.50;
+  const dx = Math.cos(ang), dy = Math.sin(ang);
+  const nx = -dy, ny = dx;
+
+  // Draw wide margin corridor
+  ctx.save();
+  ctx.fillStyle = 'rgba(53,216,255,0.10)';
+  ctx.beginPath();
+  ctx.moveTo(px(cx-dx*0.6+nx*margin), py(cy-dy*0.6+ny*margin));
+  ctx.lineTo(px(cx+dx*0.6+nx*margin), py(cy+dy*0.6+ny*margin));
+  ctx.lineTo(px(cx+dx*0.6-nx*margin), py(cy+dy*0.6-ny*margin));
+  ctx.lineTo(px(cx-dx*0.6-nx*margin), py(cy-dy*0.6-ny*margin));
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,176,32,0.75)'; ctx.lineWidth = 3; ctx.setLineDash([10,8]);
+  [-1,1].forEach(s => {
+    ctx.beginPath();
+    ctx.moveTo(px(cx-dx*0.55+nx*margin*s), py(cy-dy*0.55+ny*margin*s));
+    ctx.lineTo(px(cx+dx*0.55+nx*margin*s), py(cy+dy*0.55+ny*margin*s));
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  // Hyperplane center
+  ctx.strokeStyle = '#35D8FF'; ctx.lineWidth = 8; ctx.shadowColor = '#35D8FF'; ctx.shadowBlur = 22;
+  ctx.beginPath(); ctx.moveTo(px(cx-dx*0.58), py(cy-dy*0.58)); ctx.lineTo(px(cx+dx*0.58), py(cy+dy*0.58)); ctx.stroke();
+  ctx.restore();
+
+  c0.forEach((pt,i) => dot(px(pt.x), py(pt.y), i===4?15:11, '#35D8FF', i===4?26:12));
+  c1.forEach((pt,i) => dot(px(pt.x), py(pt.y), i===0?15:11, '#FF4D6A', i===0?26:12));
+  // Support vector rings
+  ctx.strokeStyle = '#FFB020'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(px(c0[4].x), py(c0[4].y), 24, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(px(c1[0].x), py(c1[0].y), 24, 0, Math.PI*2); ctx.stroke();
+  textC('WIDEST MARGIN', W/2, 92, 34, '#FFB020');
+  return { left: 'USE CASE: High-dim & clean boundaries', right: `MARGIN: ${(margin*18).toFixed(2)}` };
+}
+
+function drawNB(p, t) {
+  clearGraph(false);
+  const words = [
+    { w: '"FREE"', pct: 92, c: '#FF4D6A' },
+    { w: '"WIN ₹1CR"', pct: 88, c: '#FF4D6A' },
+    { w: '"URGENT"', pct: 79, c: '#FFB020' },
+    { w: '"MEETING"', pct: 12, c: '#22E5A8' },
+  ];
+  textC('P(Spam | Words) ∝ ∏ P(word | Spam)', W/2, 106, 32, '#35D8FF');
+  words.forEach((item, i) => {
+    const y = 198 + i * 116;
+    const u = easeOut(clamp((p - i * 0.11) / 0.42));
+    textC(item.w, 82, y + 26, 30, '#FFFFFF', '800', 'left');
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath(); ctx.roundRect(300, y, 510, 52, 16); ctx.fill();
+    ctx.fillStyle = item.c;
+    ctx.beginPath(); ctx.roundRect(300, y, 510 * (item.pct/100) * u, 52, 16); ctx.fill();
+    textC(`${Math.round(item.pct * u)}%`, 860, y + 26, 30, item.c);
+  });
+  const totalP = Math.round(lerp(50, 96, easeOut(clamp((p - 0.42) / 0.35))));
+  ctx.fillStyle = 'rgba(255,77,106,0.18)'; ctx.strokeStyle = '#FF4D6A'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(144, 668, 680, 110, 26); ctx.fill(); ctx.stroke();
+  textC(`RESULT: ${totalP}% LIKELY SPAM 🚨`, W/2, 723, 38, '#FF8AA0');
+  return { left: 'USE CASE: Email spam & sentiment analysis', right: `P(SPAM): ${totalP}%` };
+}
+
+function drawKMeans(p, t) {
+  clearGraph(true);
+  const iter = Math.min(4, 1 + Math.floor(p * 4.2));
+  const move = easeIO(clamp(p / 0.80));
+  const cents = KM_C_INIT.map((ci, idx) => ({
+    x: lerp(ci.x, KM_C_END[idx].x, move),
+    y: lerp(ci.y, KM_C_END[idx].y, move),
+  }));
+  KM_RAW.forEach(pt => {
+    let best = 0, bd = 9;
+    cents.forEach((c, idx) => { const d = Math.hypot(pt.x-c.x, pt.y-c.y); if (d < bd) { bd = d; best = idx; } });
+    const col = p < 0.14 ? 'rgba(255,255,255,0.65)' : KM_COLORS[best];
+    dot(px(pt.x), py(pt.y), 10, col, 12);
+  });
+  // Centroids (glowing X rings)
+  cents.forEach((c, i) => {
+    ctx.save(); ctx.strokeStyle = '#FFFFFF'; ctx.fillStyle = KM_COLORS[i]; ctx.lineWidth = 5;
+    ctx.shadowColor = KM_COLORS[i]; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(px(c.x), py(c.y), 20, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+  });
+  textC(`ITERATION ${iter} / 4`, W/2, 92, 34, '#35D8FF');
+  return { left: 'USE CASE: Customer segmentation & grouping', right: `K=3 • ITER ${iter}/4` };
+}
+
+function drawPCA(p, t) {
+  clearGraph(true);
+  const k = easeIO(clamp(p / 0.78));
+  const ang = -0.58, ux = Math.cos(ang), uy = Math.sin(ang);
+  // Principal Component 1 axis
+  ctx.save(); ctx.strokeStyle = '#35D8FF'; ctx.lineWidth = 8; ctx.shadowColor = '#35D8FF'; ctx.shadowBlur = 22;
+  ctx.beginPath(); ctx.moveTo(px(0.5 - ux*0.46), py(0.5 - uy*0.46)); ctx.lineTo(px(0.5 + ux*0.46), py(0.5 + uy*0.46)); ctx.stroke(); ctx.restore();
+  textC('PC1 (MAX VARIANCE AXIS)', px(0.70), py(0.84), 26, '#35D8FF');
+  PCA_PTS.forEach(pt => {
+    const px0 = 0.5 + pt.s*ux, py0 = 0.5 + pt.s*uy;
+    const cx = lerp(pt.x, px0, k), cy = lerp(pt.y, py0, k);
+    ctx.strokeStyle = 'rgba(255,176,32,0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(px(pt.x), py(pt.y)); ctx.lineTo(px(px0), py(py0)); ctx.stroke();
+    dot(px(cx), py(cy), 9, k > 0.7 ? '#22E5A8' : '#FFFFFF', 12);
+  });
+  return { left: 'USE CASE: Compression & visualization', right: 'VARIANCE: 94% KEPT' };
+}
+
+function drawNN(p, t) {
+  clearGraph(false);
+  const layers = [4, 5, 5, 2];
+  const lx = [165, 385, 605, 815];
+  const pos = layers.map((n, li) => Array.from({ length: n }, (_, j) => ({ x: lx[li], y: 410 + (j - (n-1)/2) * 110 })));
+  const wave = (t * 2.4) % 4;
+  // Connections
+  for (let li = 0; li < layers.length - 1; li++) {
+    const act = Math.abs(wave - (li + 0.5)) < 0.7;
+    pos[li].forEach(a => pos[li+1].forEach(b => {
+      ctx.strokeStyle = act ? 'rgba(53,216,255,0.75)' : 'rgba(40,123,255,0.24)';
+      ctx.lineWidth = act ? 3.5 : 1.6;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }));
+  }
+  const names = ['INPUT', 'HIDDEN 1', 'HIDDEN 2', 'OUTPUT'];
+  pos.forEach((arr, li) => {
+    const act = Math.abs(wave - li) < 0.65;
+    arr.forEach(n => {
+      dot(n.x, n.y, act ? 26 : 21, li===3 ? '#22E5A8' : (act ? '#FFFFFF' : '#35D8FF'), act ? 26 : 12);
+      ctx.strokeStyle = '#070B14'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(n.x, n.y, act?10:8, 0, Math.PI*2); ctx.stroke();
+    });
+    textC(names[li], lx[li], 760, 22, act ? '#35D8FF' : '#8BA4C7');
+  });
+  const loss = lerp(1.42, 0.08, easeOut(p)).toFixed(2);
+  textC(`FORWARD PASS →   |   ← BACKPROP`, W/2, 76, 30, '#35D8FF');
+  return { left: 'USE CASE: Vision, Voice, LLMs & GenAI', right: `LOSS: ${loss}` };
+}
+
+const META = {
+  s0_hook:     { kicker:'RAPID VISUAL MASTERCLASS', title:'10 ML <span>ALGORITHMS</span>', sub:'Every essential algorithm animated live!' },
+  s1_linreg:   { kicker:'01 / 10 • SUPERVISED REGRESSION', title:'LINEAR <span>REGRESSION</span>', sub:'Minimizes squared error to fit a straight line' },
+  s2_logreg:   { kicker:'02 / 10 • CLASSIFICATION', title:'LOGISTIC <span>REGRESSION</span>', sub:'Sigmoid curve maps features to probability' },
+  s3_knn:      { kicker:'03 / 10 • INSTANCE-BASED', title:'K-NEAREST <span>NEIGHBORS</span>', sub:'Closest K points decide the label by vote' },
+  s4_dtree:    { kicker:'04 / 10 • TREE MODEL', title:'DECISION <span>TREE</span>', sub:'Greedy if-else splits guide every prediction' },
+  s5_rforest:  { kicker:'05 / 10 • ENSEMBLE BAGGING', title:'RANDOM <span>FOREST</span>', sub:'Dozens of trees vote together for stability' },
+  s6_svm:      { kicker:'06 / 10 • MARGIN CLASSIFIER', title:'SUPPORT VECTOR <span>MACHINE</span>', sub:'Maximizes the gap between two classes' },
+  s7_nb:       { kicker:'07 / 10 • PROBABILISTIC', title:'NAIVE <span>BAYES</span>', sub:'Applies Bayes theorem for blazing-fast text AI' },
+  s8_kmeans:   { kicker:'08 / 10 • UNSUPERVISED', title:'K-MEANS <span>CLUSTERING</span>', sub:'Discovers hidden groups with moving centroids' },
+  s9_pca:      { kicker:'09 / 10 • DIM. REDUCTION', title:'<span>PCA</span> PROJECTION', sub:'Compresses features while keeping variance' },
+  s10_nn:      { kicker:'10 / 10 • DEEP LEARNING', title:'NEURAL <span>NETWORKS</span>', sub:'Learns complex patterns via backprop' },
+};
+
+function formatSub(text) {
+  return text.trim().replace(/\*([^*]+)\*([.,!?:…—]*)/g, '<span class="kw">$1</span>$2');
+}
+
+window.renderAt = function(t) {
+  const TL = window.TIMELINE;
+  if (!TL) return;
+  const fIdx = Math.min(TL.rms_env.length - 1, Math.max(0, Math.floor(t * TL.fps)));
+  const rms = TL.rms_env[fIdx] || 0;
+  document.getElementById('progress-fill').style.width = `${clamp(t / TL.total_duration) * 100}%`;
+  const eq = document.getElementById('eq-bars').children;
+  for (let i = 0; i < eq.length; i++) eq[i].style.height = `${5 + Math.round(rms * 18 * (0.55 + 0.45 * Math.sin(t * 14 + i * 1.4)))}px`;
+
+  // Active scene
+  let sc = TL.scenes[TL.scenes.length - 1];
+  for (const s of TL.scenes) if (t >= s.start && t < s.end) { sc = s; break; }
+  const lt = t - sc.start, dur = Math.max(0.1, sc.end - sc.start), p = clamp(lt / dur);
+  document.getElementById('act-pill').textContent = sc.act;
+
+  // Subtitle
+  let sub = sc.chunks[0]?.text || '';
+  for (const ch of sc.chunks) if (t >= ch.start && t <= ch.end + 0.14) { sub = ch.text; break; }
+  document.getElementById('subtitle-box').innerHTML = formatSub(sub);
+
+  // Brief cyan transition pulse
+  document.getElementById('flash').style.opacity = `${0.26 * Math.exp(-lt * 6.5)}`;
+
+  const outro = document.getElementById('outro-layer');
+  if (sc.id === 's11_outro') {
+    outro.classList.add('active');
+    document.getElementById('o-r1').setAttribute('transform', `rotate(${t*16} 540 360)`);
+    document.getElementById('o-r2').setAttribute('transform', `rotate(${-t*11} 540 360)`);
+    document.getElementById('o-halo').style.transform = `translate(-50%,-50%) scale(${0.94 + rms * 0.22})`;
+    document.getElementById('o-emb').style.transform = `translate(-50%,-50%) scale(${lerp(0.84, 1, easeOut(clamp(lt / 0.45)))})`;
+    return;
+  }
+  outro.classList.remove('active');
+
+  const m = META[sc.id] || META.s0_hook;
+  document.getElementById('algo-kicker').textContent = m.kicker;
+  document.getElementById('algo-title').innerHTML = m.title;
+  document.getElementById('algo-sub').textContent = m.sub;
+
+  let hud = { left: '10 ESSENTIAL ALGORITHMS', right: '90 SEC VISUAL' };
+  if (sc.id === 's0_hook') drawHook(p, t);
+  else if (sc.id === 's1_linreg') hud = drawLinReg(p, t);
+  else if (sc.id === 's2_logreg') hud = drawLogReg(p, t);
+  else if (sc.id === 's3_knn') hud = drawKNN(p, t);
+  else if (sc.id === 's4_dtree') hud = drawTree(p, t);
+  else if (sc.id === 's5_rforest') hud = drawRForest(p, t);
+  else if (sc.id === 's6_svm') hud = drawSVM(p, t);
+  else if (sc.id === 's7_nb') hud = drawNB(p, t);
+  else if (sc.id === 's8_kmeans') hud = drawKMeans(p, t);
+  else if (sc.id === 's9_pca') hud = drawPCA(p, t);
+  else if (sc.id === 's10_nn') hud = drawNN(p, t);
+
+  document.getElementById('hud-left').textContent = hud.left;
+  document.getElementById('hud-right').textContent = hud.right;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=1080, initial-scale=1.0"/>
+<title>AI WITH SANKET — Logistic Regression Visually</title>
+<style>
+  :root {
+    --bg: #070B14;
+    --navy: #101B32;
+    --blue: #287BFF;
+    --cyan: #35D8FF;
+    --white: #FFFFFF;
+    --red: #FF4D6A;
+    --amber: #FFB020;
+    --green: #22E5A8;
+    --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Consolas", "Cascadia Code", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); color: var(--white); font-family: var(--font-display); }
+  #viewport { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #112142 0%, #070B14 78%); }
+  #bg-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(53,216,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(53,216,255,0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  #progress-track { position: absolute; top: 0; left: 0; right: 0; height: 8px; background: rgba(255,255,255,0.08); z-index: 60; }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow: 0 0 18px rgba(53,216,255,0.9); }
+
+  #top-bar { position: absolute; top: 56px; left: 56px; right: 56px; height: 76px; display: flex; align-items: center; justify-content: space-between; z-index: 50; }
+  .brand-chip { display: flex; align-items: center; gap: 14px; padding: 10px 22px 10px 12px; border-radius: 999px; background: rgba(10,18,36,0.88); border: 1.5px solid rgba(53,216,255,0.42); }
+  .brand-logo-svg { width: 42px; height: 42px; display: block; }
+  .brand-text { font-size: 24px; font-weight: 800; letter-spacing: 2.2px; }
+  .brand-text span { color: var(--cyan); }
+  .eq-bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; margin-left: 4px; }
+  .eq-bar { width: 4px; border-radius: 4px; background: linear-gradient(180deg, var(--cyan), var(--blue)); height: 6px; }
+  #act-pill { padding: 10px 22px; border-radius: 999px; background: rgba(40,123,255,0.22); border: 1.5px solid rgba(53,216,255,0.52); font-size: 20px; font-weight: 800; letter-spacing: 1.4px; color: var(--cyan); text-transform: uppercase; }
+
+  #header { position: absolute; left: 52px; right: 52px; top: 168px; text-align: center; z-index: 30; }
+  #kicker { display: inline-block; padding: 7px 22px; border-radius: 999px; background: rgba(40,123,255,0.20); border: 1.5px solid rgba(53,216,255,0.50); color: var(--cyan); font-size: 21px; font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 14px; }
+  #title { font-size: 70px; font-weight: 900; line-height: 1.02; text-transform: uppercase; text-shadow: 0 8px 34px rgba(0,0,0,0.85), 0 0 38px rgba(40,123,255,0.36); }
+  #title span { color: var(--cyan); }
+  #sub { margin-top: 10px; font-size: 28px; font-weight: 600; color: rgba(255,255,255,0.84); }
+
+  #canvas-card {
+    position: absolute; left: 56px; top: 410px; width: 968px; height: 830px;
+    border-radius: 36px; overflow: hidden;
+    background: linear-gradient(160deg, rgba(16,27,50,0.92) 0%, rgba(7,11,20,0.96) 100%);
+    border: 2.5px solid rgba(53,216,255,0.52);
+    box-shadow: 0 28px 75px rgba(0,0,0,0.72), 0 0 54px rgba(40,123,255,0.24);
+    z-index: 25;
+  }
+  #lg-canvas { display: block; width: 968px; height: 830px; }
+
+  #hud-bar {
+    position: absolute; left: 56px; right: 56px; top: 1268px; height: 96px;
+    border-radius: 24px; background: rgba(12,21,42,0.92); border: 1.5px solid rgba(53,216,255,0.36);
+    padding: 0 34px; display: flex; align-items: center; justify-content: space-between; z-index: 30;
+  }
+  #hud-left { font-size: 26px; font-weight: 800; color: rgba(255,255,255,0.92); }
+  #hud-right { font-family: var(--font-mono); font-size: 28px; font-weight: 900; color: var(--green); }
+
+  #outro-layer { position: absolute; inset: 0; display: none; z-index: 40; background: radial-gradient(circle at 50% 42%, #112246 0%, #070B14 78%); }
+  #outro-layer.active { display: block; }
+
+  #subtitle-zone { position: absolute; left: 58px; right: 58px; top: 1418px; height: 200px; display: flex; align-items: center; justify-content: center; z-index: 55; pointer-events: none; }
+  #subtitle-box {
+    max-width: 965px; padding: 20px 32px; border-radius: 26px;
+    background: rgba(7,11,20,0.90); border: 1.5px solid rgba(53,216,255,0.36);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.68);
+    text-align: center; font-size: 39px; font-weight: 800; line-height: 1.28;
+    color: var(--white); text-wrap: balance;
+  }
+  #subtitle-box .kw { color: var(--cyan); background: rgba(40,123,255,0.25); border: 1.5px solid rgba(53,216,255,0.52); padding: 1px 12px; border-radius: 12px; display: inline-block; line-height: 1.15; }
+  #bottom-mark { position: absolute; bottom: 84px; left: 0; right: 0; text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 3.4px; color: rgba(255,255,255,0.34); z-index: 45; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(53,216,255,0.34), transparent 64%); opacity: 0; pointer-events: none; z-index: 48; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="bg-grid"></div>
+  <div id="progress-track"><div id="progress-fill"></div></div>
+
+  <div id="top-bar">
+    <div class="brand-chip">
+      <svg class="brand-logo-svg" viewBox="0 0 48 48">
+        <defs><linearGradient id="lgHex" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+        <polygon points="24,3 43,14 43,34 24,45 5,34 5,14" fill="rgba(40,123,255,0.22)" stroke="url(#lgHex)" stroke-width="3"/>
+        <circle cx="24" cy="24" r="6" fill="#FFFFFF"/>
+        <circle cx="15" cy="18" r="3" fill="#35D8FF"/><circle cx="33" cy="18" r="3" fill="#35D8FF"/><circle cx="24" cy="34" r="3" fill="#287BFF"/>
+        <line x1="24" y1="24" x2="15" y2="18" stroke="#35D8FF" stroke-width="2"/><line x1="24" y1="24" x2="33" y2="18" stroke="#35D8FF" stroke-width="2"/><line x1="24" y1="24" x2="24" y2="34" stroke="#35D8FF" stroke-width="2"/>
+      </svg>
+      <div class="brand-text">AI WITH <span>SANKET</span></div>
+      <div class="eq-bars" id="eq-bars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+    </div>
+    <div id="act-pill">HOOK</div>
+  </div>
+
+  <div id="header">
+    <div id="kicker">ML #2 CLASSIFICATION</div>
+    <div id="title">LOGISTIC <span>REGRESSION</span></div>
+    <div id="sub">Sigmoid curve → Yes / No probabilities</div>
+  </div>
+
+  <div id="canvas-card"><canvas id="lg-canvas" width="968" height="830"></canvas></div>
+  <div id="hud-bar"><div id="hud-left">Binary Classification</div><div id="hud-right">σ(z) ∈ [0, 1]</div></div>
+
+  <!-- Clean Emblem Brand Outro (NO person photo, NO save text!) -->
+  <div id="outro-layer">
+    <svg viewBox="0 0 1080 760" style="position:absolute; left:0; top:208px; width:1080px; height:760px; pointer-events:none;">
+      <defs><linearGradient id="oGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+      <circle id="o-r1" cx="540" cy="360" r="268" fill="none" stroke="url(#oGrad)" stroke-width="4" stroke-dasharray="28 18"/>
+      <circle id="o-r2" cx="540" cy="360" r="306" fill="none" stroke="rgba(40,123,255,0.35)" stroke-width="2.5" stroke-dasharray="8 16"/>
+    </svg>
+    <div id="o-halo" style="position:absolute; left:540px; top:568px; width:490px; height:490px; border-radius:50%; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(53,216,255,0.5) 0%, rgba(40,123,255,0.22) 55%, transparent 76%);"></div>
+    <div id="o-emb" style="position:absolute; left:540px; top:568px; width:410px; height:410px; border-radius:50%; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; border:4px solid rgba(53,216,255,0.85); box-shadow:0 0 70px rgba(53,216,255,0.48), 0 28px 65px rgba(0,0,0,0.7); background:radial-gradient(circle at 50% 42%, #132548 0%, #070B14 78%);">
+      <svg viewBox="0 0 200 200" style="width:270px; height:270px;">
+        <defs><linearGradient id="hG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D8FF"/><stop offset="100%" stop-color="#287BFF"/></linearGradient></defs>
+        <polygon points="100,14 176,57 176,143 100,186 24,143 24,57" fill="rgba(40,123,255,0.16)" stroke="url(#hG)" stroke-width="7" stroke-linejoin="round"/>
+        <polygon points="100,38 156,70 156,130 100,162 44,130 44,70" fill="none" stroke="rgba(53,216,255,0.32)" stroke-width="2.5" stroke-dasharray="10 8"/>
+        <line x1="100" y1="100" x2="62" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="100" y1="100" x2="138" y2="76" stroke="#35D8FF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="100" y1="100" x2="100" y2="144" stroke="#287BFF" stroke-width="5" stroke-linecap="round"/>
+        <line x1="62" y1="76" x2="138" y2="76" stroke="rgba(53,216,255,0.45)" stroke-width="3" stroke-dasharray="6 6"/>
+        <circle cx="62" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+        <circle cx="138" cy="76" r="12" fill="#101B32" stroke="#35D8FF" stroke-width="4.5"/>
+        <circle cx="100" cy="144" r="12" fill="#101B32" stroke="#287BFF" stroke-width="4.5"/>
+        <circle cx="100" cy="100" r="21" fill="#FFFFFF" stroke="#35D8FF" stroke-width="5"/>
+      </svg>
+    </div>
+    <div id="o-brand" style="position:absolute; left:56px; right:56px; top:893px; text-align:center;">
+      <div style="font-size:84px; font-weight:900; letter-spacing:4px; text-shadow:0 0 42px rgba(40,123,255,0.65);">AI WITH <span style="color:var(--cyan);">SANKET</span></div>
+      <div style="margin-top:18px; font-size:28px; font-weight:700; letter-spacing:3.2px; color:rgba(255,255,255,0.86);">LEARN SMARTER. BUILD BETTER. THINK AI.</div>
+      <div style="display:inline-block; margin-top:52px; padding:22px 48px; border-radius:999px; background:linear-gradient(90deg, var(--blue), var(--cyan)); color:#070B14; font-size:32px; font-weight:900; letter-spacing:1.6px; box-shadow:0 0 46px rgba(53,216,255,0.6);">FOLLOW FOR MORE AI &amp; TECH</div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="subtitle-zone"><div id="subtitle-box"></div></div>
+  <div id="bottom-mark">AI WITH SANKET • LOGISTIC REGRESSION</div>
+</div>
+
+<script>
+window.TIMELINE = null;
+const C = document.getElementById('lg-canvas');
+const ctx = C.getContext('2d');
+const W = 968, H = 830;
+
+const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIO = x => { const t=clamp(x); return t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; };
+const sig = z => 1 / (1 + Math.exp(-z));
+
+// Coordinate mapping for probability plots (x: 0..1, y: -0.25..1.25 or 0..1)
+const px = u => 136 + u * (W - 200);
+const pyProb = v => (H - 130) - v * (H - 270);
+
+const EMAIL_PTS = [
+  {x:0.06,y:0},{x:0.12,y:0},{x:0.18,y:0},{x:0.24,y:0},{x:0.31,y:0},{x:0.38,y:0},{x:0.43,y:0},
+  {x:0.57,y:1},{x:0.63,y:1},{x:0.70,y:1},{x:0.77,y:1},{x:0.83,y:1},{x:0.89,y:1},{x:0.94,y:1},
+];
+
+function dot(x, y, r, col, glow=16) {
+  ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=glow; ctx.fillStyle=col;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); ctx.restore();
+}
+function textC(str, x, y, sz, col='#FFF', wt='800', align='center') {
+  ctx.save(); ctx.fillStyle=col; ctx.font=`${wt} ${sz}px Bahnschrift, "Segoe UI", sans-serif`;
+  ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(str, x, y); ctx.restore();
+}
+function drawGrid(yLbl='Probability P(Spam)', xLbl='Spam Signal Score', showTicks=true) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle='rgba(53,216,255,0.08)'; ctx.lineWidth=1.5;
+  for (let x=136; x<W-50; x+=100) { ctx.beginPath(); ctx.moveTo(x, 78); ctx.lineTo(x, H-110); ctx.stroke(); }
+  for (let y=120; y<H-100; y+=100) { ctx.beginPath(); ctx.moveTo(136, y); ctx.lineTo(W-64, y); ctx.stroke(); }
+  ctx.strokeStyle='rgba(255,255,255,0.42)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(136, 86); ctx.lineTo(136, H-110); ctx.lineTo(W-60, H-110); ctx.stroke();
+  if (xLbl) textC(xLbl, (136+W-60)/2, H-46, 24, '#9CB6D9', '700');
+  if (yLbl) {
+    ctx.save(); ctx.translate(28, (86+H-110)/2); ctx.rotate(-Math.PI/2);
+    textC(yLbl, 0, 0, 23, '#9CB6D9', '700'); ctx.restore();
+  }
+  if (showTicks) {
+    [[0,'0.0'],[0.5,'0.5'],[1,'1.0']].forEach(([v,lbl]) => {
+      textC(lbl, 118, pyProb(v), 22, 'rgba(255,255,255,0.62)', '700', 'right');
+      ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(136, pyProb(v)); ctx.lineTo(W-64, pyProb(v)); ctx.stroke();
+    });
+  }
+}
+function drawEmails() {
+  EMAIL_PTS.forEach(pt => dot(px(pt.x), pyProb(pt.y), 12, pt.y ? '#FF4D6A' : '#22E5A8', 16));
+}
+function drawSigmoidCurve(lw=8, col='#35D8FF', progress=1) {
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.shadowColor=col; ctx.shadowBlur=22;
+  ctx.beginPath();
+  const steps = Math.max(2, Math.floor(80 * clamp(progress)));
+  for (let i=0; i<=steps; i++) {
+    const u = i / 80;
+    const y = sig((u - 0.5) * 12);
+    i===0 ? ctx.moveTo(px(u), pyProb(y)) : ctx.lineTo(px(u), pyProb(y));
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+function renderHook(p, t) {
+  drawGrid();
+  drawSigmoidCurve(9, '#35D8FF', easeOut(clamp(p*1.4)));
+  EMAIL_PTS.forEach((pt, i) => {
+    if (p*1.8 > i*0.08) dot(px(pt.x), pyProb(pt.y), 12, pt.y ? '#FF4D6A' : '#22E5A8', 16);
+  });
+  textC('SAFE = 0', px(0.22), pyProb(0)+42, 24, '#22E5A8');
+  textC('SPAM = 1', px(0.78), pyProb(1)-40, 24, '#FF4D6A');
+  const orbU = 0.1 + 0.8 * (0.5 + 0.5*Math.sin(t*1.8));
+  dot(px(orbU), pyProb(sig((orbU-0.5)*12)), 14, '#FFFFFF', 24);
+  return { left: 'Output = Probability (0 to 1)', right: 'CLASSIFIER!' };
+}
+
+function renderWhyFail(p) {
+  drawGrid();
+  drawEmails();
+  // Bad straight line shooting BELOW 0 and ABOVE 1!
+  const k = easeOut(clamp(p / 0.65));
+  const x0=0.0, x1=lerp(0.0, 1.0, k);
+  const y0=-0.22, y1=-0.22 + 1.44*x1;
+  ctx.save(); ctx.strokeStyle='#FFB020'; ctx.lineWidth=8; ctx.shadowColor='#FFB020'; ctx.shadowBlur=18;
+  ctx.beginPath(); ctx.moveTo(px(x0), pyProb(y0)); ctx.lineTo(px(x1), pyProb(y1)); ctx.stroke(); ctx.restore();
+  if (p > 0.55) {
+    ctx.fillStyle='rgba(64,14,28,0.92)'; ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.roundRect(174, 24, 620, 68, 20); ctx.fill(); ctx.stroke();
+    textC('P = 1.22  &  P = −0.22  →  INVALID! ✕', W/2, 58, 28, '#FF99AA');
+  }
+  return { left: 'Probabilities MUST stay in [0, 1]', right: 'LINEAR FAILS ✕' };
+}
+
+function renderSigmoid(p) {
+  drawGrid();
+  drawEmails();
+  const morph = easeIO(clamp(p / 0.72));
+  ctx.save(); ctx.strokeStyle='#35D8FF'; ctx.lineWidth=9; ctx.shadowColor='#35D8FF'; ctx.shadowBlur=24;
+  ctx.beginPath();
+  for (let i=0; i<=80; i++) {
+    const u = i / 80;
+    const yLin = -0.22 + 1.44 * u;
+    const ySig = sig((u - 0.5) * 12);
+    const y = lerp(yLin, ySig, morph);
+    i===0 ? ctx.moveTo(px(u), pyProb(y)) : ctx.lineTo(px(u), pyProb(y));
+  }
+  ctx.stroke(); ctx.restore();
+  ctx.fillStyle='rgba(12,24,48,0.94)'; ctx.strokeStyle='#35D8FF'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.roundRect(214, 22, 540, 72, 22); ctx.fill(); ctx.stroke();
+  textC('σ(z) = 1 / (1 + e⁻ᶻ)', W/2, 58, 36, '#35D8FF');
+  return { left: 'Smooth S-curve bounds output', right: '0 < σ(z) < 1 ✓' };
+}
+
+function renderThreshold(p) {
+  drawGrid();
+  drawEmails();
+  drawSigmoidCurve(8, '#35D8FF', 1);
+  // Dashed horizontal threshold line P = 0.5
+  ctx.strokeStyle='#FFB020'; ctx.lineWidth=4; ctx.setLineDash([14,10]);
+  ctx.beginPath(); ctx.moveTo(136, pyProb(0.5)); ctx.lineTo(W-64, pyProb(0.5)); ctx.stroke(); ctx.setLineDash([]);
+  textC('Threshold P = 0.5', px(0.18), pyProb(0.5)-26, 24, '#FFB020');
+
+  // Test Email A (Safe) & Email B (Spam)
+  const uA = 0.28, pA = sig((uA-0.5)*12);
+  const uB = 0.74, pB = sig((uB-0.5)*12);
+  if (p > 0.22) {
+    dot(px(uA), pyProb(pA), 16, '#22E5A8', 24);
+    ctx.fillStyle='rgba(10,36,30,0.94)'; ctx.strokeStyle='#22E5A8'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.roundRect(px(uA)-108, pyProb(pA)-90, 216, 62, 16); ctx.fill(); ctx.stroke();
+    textC(`P=${Math.round(pA*100)}% → SAFE ✓`, px(uA), pyProb(pA)-59, 24, '#22E5A8');
+  }
+  if (p > 0.52) {
+    dot(px(uB), pyProb(pB), 16, '#FF4D6A', 24);
+    ctx.fillStyle='rgba(64,14,28,0.94)'; ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.roundRect(px(uB)-108, pyProb(pB)+34, 216, 62, 16); ctx.fill(); ctx.stroke();
+    textC(`P=${Math.round(pB*100)}% → SPAM`, px(uB), pyProb(pB)+65, 24, '#FF99AA');
+  }
+  return { left: 'Convert probability → class label', right: 'P ≥ 0.5 → SPAM' };
+}
+
+function renderTuning(p) {
+  drawGrid();
+  drawEmails();
+  drawSigmoidCurve(8, '#35D8FF', 1);
+  // Threshold smoothly slides 0.5 -> 0.8 -> 0.3
+  let th = 0.5, lbl = 'BALANCED (0.5)', col = '#FFB020';
+  if (p < 0.5) {
+    th = lerp(0.5, 0.8, easeIO(p/0.5));
+    lbl = 'STRICT 0.8 → Fewer False Alarms'; col = '#22E5A8';
+  } else {
+    th = lerp(0.8, 0.3, easeIO((p-0.5)/0.5));
+    lbl = 'LOW 0.3 → Catch More Fraud!'; col = '#FF4D6A';
+  }
+  ctx.strokeStyle=col; ctx.lineWidth=5; ctx.setLineDash([14,10]);
+  ctx.beginPath(); ctx.moveTo(136, pyProb(th)); ctx.lineTo(W-64, pyProb(th)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='rgba(10,18,36,0.94)'; ctx.strokeStyle=col; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.roundRect(184, 22, 600, 70, 22); ctx.fill(); ctx.stroke();
+  textC(lbl, W/2, 57, 28, col);
+  return { left: 'Balance Precision vs Recall', right: `TH = ${th.toFixed(2)}` };
+}
+
+function renderLogLoss(p) {
+  drawGrid('Log-Loss Penalty  −log(p)', 'Predicted Probability p  (when Truth = 1)', false);
+  [[0,'0'],[0.5,'0.5'],[1,'1']].forEach(([v,lbl]) => textC(lbl, px(v), H-82, 22, 'rgba(255,255,255,0.62)', '700'));
+  const ly = loss => (H - 120) - clamp(loss / 4.2) * (H - 255);
+  // Draw -log(p) curve
+  const k = easeOut(clamp(p / 0.65));
+  ctx.save(); ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=8; ctx.shadowColor='#FF4D6A'; ctx.shadowBlur=22;
+  ctx.beginPath();
+  const maxI = Math.floor(80 * k);
+  for (let i=1; i<=maxI; i++) {
+    const u = lerp(0.02, 0.99, i/80);
+    const val = -Math.log(u);
+    i===1 ? ctx.moveTo(px(u), ly(val)) : ctx.lineTo(px(u), ly(val));
+  }
+  ctx.stroke(); ctx.restore();
+  if (p > 0.45) {
+    dot(px(0.04), ly(-Math.log(0.04)), 15, '#FF4D6A', 26);
+    textC('Confident & WRONG → Loss = 3.2!', px(0.42), ly(3.2), 26, '#FF99AA');
+    dot(px(0.95), ly(-Math.log(0.95)), 14, '#22E5A8', 20);
+    textC('Confident & RIGHT → Loss ≈ 0', px(0.68), ly(0.92), 24, '#22E5A8');
+  }
+  ctx.fillStyle='rgba(12,24,48,0.94)'; ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.roundRect(184, 72, 600, 74, 20); ctx.fill(); ctx.stroke();
+  textC('Loss = −[ y·log(p) + (1−y)·log(1−p) ]', W/2, 109, 28, '#FFFFFF');
+  return { left: 'Punishes confident mistakes hard', right: 'BINARY CROSS-ENTROPY' };
+}
+
+function renderOdds(p) {
+  ctx.clearRect(0, 0, W, H);
+  const steps = [
+    { y: 120, tag: 'STEP 1 • LINEAR', eq: 'z  =  w·x  +  b', sub: 'Same straight line inside!', col: '#35D8FF' },
+    { y: 345, tag: 'STEP 2 • LOG-ODDS', eq: 'log( p / (1−p) )  =  z', sub: 'Linear in log-odds space', col: '#FFB020' },
+    { y: 570, tag: 'STEP 3 • SIGMOID', eq: 'p  =  1 / (1 + e⁻ᶻ)', sub: 'Final probability ∈ [0, 1]!', col: '#22E5A8' },
+  ];
+  steps.forEach((s, i) => {
+    const k = easeOut(clamp(p*3 - i*0.45));
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle='rgba(12,24,48,0.94)'; ctx.strokeStyle=s.col; ctx.lineWidth=3.5;
+    ctx.beginPath(); ctx.roundRect(96, s.y, W-192, 152, 28); ctx.fill(); ctx.stroke();
+    textC(s.tag, W/2, s.y+34, 22, s.col);
+    textC(s.eq, W/2, s.y+82, 42, '#FFFFFF');
+    textC(s.sub, W/2, s.y+126, 23, 'rgba(255,255,255,0.78)', '600');
+    ctx.restore();
+    if (i < 2 && k > 0.5) textC('↓', W/2, s.y+188, 44, '#35D8FF');
+  });
+  return { left: 'Why it is still called "Regression"', right: 'LINEAR LOG-ODDS' };
+}
+
+function renderUses(p) {
+  ctx.clearRect(0, 0, W, H);
+  const cards = [
+    ['📧', 'SPAM FILTER', 'Spam vs Safe inbox', '#35D8FF', 64, 96],
+    ['💳', 'FRAUD ALERT', 'Fraud vs Legit swipe', '#FF4D6A', 504, 96],
+    ['🏦', 'LOAN RISK', 'Default vs Approved', '#22E5A8', 64, 370],
+    ['📉', 'CHURN CHECK', 'Leave vs Stay user', '#FFB020', 504, 370],
+  ];
+  cards.forEach(([em, ttl, sub, col, x, y], i) => {
+    const k = easeOut(clamp(p*3.5 - i*0.35));
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle='rgba(12,24,48,0.94)'; ctx.strokeStyle=col; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.roundRect(x, y, 400, 230, 28); ctx.fill(); ctx.stroke();
+    textC(em, x+200, y+68, 52, col);
+    textC(ttl, x+200, y+138, 34, '#FFFFFF');
+    textC(sub, x+200, y+184, 24, 'rgba(255,255,255,0.78)', '600');
+    ctx.restore();
+  });
+  ctx.fillStyle='rgba(64,14,28,0.92)'; ctx.strokeStyle='#FF4D6A'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.roundRect(64, 650, W-128, 108, 24); ctx.fill(); ctx.stroke();
+  textC('⚠ LIMIT: Only separates with a LINEAR boundary!', W/2, 704, 31, '#FF99AA');
+  return { left: 'Fast, interpretable baseline classifier', right: 'PRODUCTION CLASSIC' };
+}
+
+function renderRecap(p) {
+  ctx.clearRect(0, 0, W, H);
+  const rows = [
+    ['01', 'SCORE', 'z = w·x + b  (linear inside)', '#35D8FF'],
+    ['02', 'SQUASH', 'Sigmoid bends z → 0 to 1', '#22E5A8'],
+    ['03', 'LOSS', 'Log-Loss punishes confident misses', '#FF4D6A'],
+    ['04', 'DECIDE', 'Pick threshold (0.5 / 0.8 / 0.3)', '#FFB020'],
+    ['05', 'LIMIT', 'Linear boundary only!', '#287BFF'],
+  ];
+  rows.forEach(([num, tag, desc, col], i) => {
+    const y = 72 + i * 144, k = easeOut(clamp(p*3 - i*0.28));
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle='rgba(12,24,48,0.92)'; ctx.strokeStyle=col; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.roundRect(68, y, W-136, 114, 24); ctx.fill(); ctx.stroke();
+    textC(num, 134, y+57, 38, col);
+    textC(tag, 244, y+57, 25, col, '800', 'left');
+    textC(desc, 390, y+57, 29, '#FFFFFF', '800', 'left');
+    ctx.restore();
+  });
+  return { left: 'Logistic Regression Cheat Sheet', right: 'SAVE & MASTER' };
+}
+
+const META = {
+  s0_hook:      { k:'ML #2 CLASSIFICATION', t:'LOGISTIC <span>REGRESSION</span>', s:'Predicts Yes / No probabilities cleanly' },
+  s1_why_fail:  { k:'01 / 08 • PROBLEM', t:'WHY <span>LINEAR</span> FAILS', s:'Straight lines escape the 0–1 range' },
+  s2_sigmoid:   { k:'02 / 08 • ACTIVATION', t:'THE <span>SIGMOID</span> CURVE', s:'Squashes any score strictly into 0..1' },
+  s3_threshold: { k:'03 / 08 • DECISION', t:'THRESHOLD <span>0.5</span>', s:'Turn probability into a crisp class label' },
+  s4_tuning:    { k:'04 / 08 • PRO TIP', t:'TUNE THE <span>THRESHOLD</span>', s:'Trade false alarms vs catching positives' },
+  s5_logloss:   { k:'05 / 08 • COST FUNCTION', t:'<span>LOG-LOSS</span> PENALTY', s:'Confident wrong guesses get crushed' },
+  s6_odds:      { k:'06 / 08 • INTUITION', t:'WHY <span>REGRESSION?</span>', s:'Because log-odds stay linear!' },
+  s7_uses:      { k:'07 / 08 • REAL WORLD', t:'WHERE IT <span>SHINES</span>', s:'Fast, interpretable binary decisions' },
+  s8_recap:     { k:'08 / 08 • CHEAT SHEET', t:'COMPLETE <span>RECAP</span>', s:'Everything you need in 1 glance' },
+};
+
+function formatSub(t){ return t.trim().replace(/\*([^*]+)\*([.,!?:…—]*)/g, '<span class="kw">$1</span>$2'); }
+
+window.renderAt = function(t) {
+  const TL = window.TIMELINE; if (!TL) return;
+  const fIdx = Math.min(TL.rms_env.length - 1, Math.max(0, Math.floor(t * TL.fps)));
+  const rms = TL.rms_env[fIdx] || 0;
+  document.getElementById('progress-fill').style.width = `${clamp(t/TL.total_duration)*100}%`;
+  const eq = document.getElementById('eq-bars').children;
+  for (let i=0;i<eq.length;i++) eq[i].style.height = `${5 + Math.round(rms*18*(0.55+0.45*Math.sin(t*14+i*1.4)))}px`;
+
+  let sc = TL.scenes[TL.scenes.length-1];
+  for (const s of TL.scenes) if (t>=s.start && t<s.end) { sc=s; break; }
+  const lt=t-sc.start, dur=Math.max(0.1,sc.end-sc.start), p=clamp(lt/dur);
+  document.getElementById('act-pill').textContent = sc.act;
+  document.getElementById('flash').style.opacity = `${0.24*Math.exp(-lt*6)}`;
+
+  let sub = sc.chunks[0]?.text || '';
+  for (const ch of sc.chunks) if (t>=ch.start && t<=ch.end+0.14) { sub=ch.text; break; }
+  document.getElementById('subtitle-box').innerHTML = formatSub(sub);
+
+  const outro = document.getElementById('outro-layer');
+  if (sc.id === 's9_outro') {
+    outro.classList.add('active');
+    document.getElementById('o-r1').setAttribute('transform', `rotate(${t*16} 540 360)`);
+    document.getElementById('o-r2').setAttribute('transform', `rotate(${-t*11} 540 360)`);
+    document.getElementById('o-halo').style.transform = `translate(-50%,-50%) scale(${0.94 + rms*0.22})`;
+    document.getElementById('o-emb').style.transform = `translate(-50%,-50%) scale(${lerp(0.84,1,easeOut(clamp(lt/0.45)))})`;
+    return;
+  }
+  outro.classList.remove('active');
+  const m = META[sc.id] || META.s0_hook;
+  document.getElementById('kicker').textContent = m.k;
+  document.getElementById('title').innerHTML = m.t;
+  document.getElementById('sub').textContent = m.s;
+
+  let hud = { left: 'Logistic Regression', right: 'σ(z) ∈ [0, 1]' };
+  if (sc.id==='s0_hook') hud = renderHook(p, t);
+  else if (sc.id==='s1_why_fail') hud = renderWhyFail(p);
+  else if (sc.id==='s2_sigmoid') hud = renderSigmoid(p);
+  else if (sc.id==='s3_threshold') hud = renderThreshold(p);
+  else if (sc.id==='s4_tuning') hud = renderTuning(p);
+  else if (sc.id==='s5_logloss') hud = renderLogLoss(p);
+  else if (sc.id==='s6_odds') hud = renderOdds(p);
+  else if (sc.id==='s7_uses') hud = renderUses(p);
+  else if (sc.id==='s8_recap') hud = renderRecap(p);
+  document.getElementById('hud-left').textContent = hud.left;
+  document.getElementById('hud-right').textContent = hud.right;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>How Banks Actually Create Money — VIRAL V2</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #06080C; color: #FFFFFF;
+    font-family: 'Segoe UI Variable Display', 'Impact', 'Arial Black', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    background: #06080C;
+  }
+  #cam {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+    will-change: transform;
+  }
+  .layer {
+    position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+  }
+  .plate {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px; object-fit: cover;
+    transform-origin: center center;
+    will-change: transform, filter;
+  }
+  /* Subtle warm anamorphic light-leak flash on act hits */
+  #flash {
+    position: absolute; inset: 0; pointer-events: none; z-index: 48; opacity: 0;
+    background: radial-gradient(circle at 50% 48%, rgba(255,220,130,0.85), rgba(255,140,60,0.3) 45%, rgba(0,0,0,0) 80%);
+    mix-blend-mode: screen;
+  }
+  /* Crisp chromatic glitch flash for micro impact */
+  #scanlines {
+    position: absolute; inset: 0; pointer-events: none; z-index: 36; opacity: 0.14;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 4px);
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 35;
+    background:
+      radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 38%, rgba(3,5,8,0.72) 100%),
+      linear-gradient(to top, rgba(4,6,10,0.88) 0%, rgba(4,6,10,0.18) 28%, rgba(4,6,10,0) 48%);
+  }
+  canvas#fx {
+    position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 42;
+  }
+  /* Big Slam Display Words */
+  .slam {
+    font-family: 'Arial Black', 'Segoe UI Variable Display', Impact, sans-serif;
+    font-weight: 900; letter-spacing: -0.035em; text-transform: uppercase;
+    line-height: 0.96;
+  }
+  .stamp {
+    display: inline-block; padding: 10px 30px;
+    border: 6px solid #FF4D5A; color: #FF4D5A;
+    font-family: 'Arial Black', Impact, sans-serif; font-weight: 900;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    background: rgba(14,4,6,0.55);
+    box-shadow: 0 0 40px rgba(255,77,90,0.45), inset 0 0 24px rgba(255,77,90,0.2);
+  }
+  .stamp.gold {
+    border-color: #FFD257; color: #FFD257; background: rgba(20,14,4,0.6);
+    box-shadow: 0 0 46px rgba(255,210,87,0.45), inset 0 0 24px rgba(255,210,87,0.2);
+  }
+  /* Kinetic YouTube Shorts/Docs Word-Burst Captions */
+  #cap {
+    position: absolute; bottom: 88px; left: 50%; z-index: 55;
+    transform: translateX(-50%);
+    text-align: center; white-space: nowrap;
+    font-family: 'Segoe UI Variable Display', 'Arial Black', system-ui, sans-serif;
+    font-size: 62px; font-weight: 900; letter-spacing: -0.02em;
+    text-transform: uppercase; color: #FFFFFF;
+    text-shadow: 0 6px 24px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.95);
+  }
+  #cap .hl {
+    color: #FFD257;
+    text-shadow: 0 0 24px rgba(255,210,87,0.55), 0 6px 20px rgba(0,0,0,0.95);
+  }
+  #pbar {
+    position: absolute; top: 0; left: 0; height: 5px; z-index: 65;
+    background: linear-gradient(90deg, #4FE3FF, #FFD257, #FF595E);
+    box-shadow: 0 0 14px rgba(255,210,87,0.8);
+  }
+  /* Subtle live pulse badge top-left */
+  #badge {
+    position: absolute; top: 44px; left: 56px; z-index: 52;
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(8,12,18,0.62); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,210,87,0.35);
+    font-size: 14px; font-weight: 800; letter-spacing: 0.22em; color: rgba(255,255,255,0.88);
+    text-transform: uppercase;
+  }
+  #badge .dot {
+    width: 9px; height: 9px; border-radius: 50%; background: #FF4D5A;
+    box-shadow: 0 0 10px #FF4D5A;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <div id="layerA" class="layer"></div>
+    <div id="layerB" class="layer"></div>
+  </div>
+  <div class="vignette"></div>
+  <div id="scanlines"></div>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="flash"></div>
+  <div id="badge"><span class="dot" id="bdot"></span><span id="btxt">DEEP DIVE · BANKING</span></div>
+  <div id="cap"></div>
+  <div id="pbar"></div>
+</div>
+
+<!-- Preload all 8 Photorealistic 3D CGI Assets -->
+<div style="display:none">
+  <img src="../assets/references/scene1_hook_vault_keyframe.jpg">
+  <img src="../assets/references/char_arjun_turnaround.jpg">
+  <img src="../assets/references/char_elena_banker.jpg">
+  <img src="../assets/references/scene3_stylus_tablet_macro.jpg">
+  <img src="../assets/references/scene3_loan_creates_deposit.jpg">
+  <img src="../assets/references/scene4_money_supply_breakdown.jpg">
+  <img src="../assets/references/scene6_conclusion_city.jpg">
+  <img src="../assets/references/thumbnail_concept_1.jpg">
+</div>
+
+<script>
+const IMG = {
+  vault: '../assets/references/scene1_hook_vault_keyframe.jpg',
+  arjun: '../assets/references/char_arjun_turnaround.jpg',
+  elena: '../assets/references/char_elena_banker.jpg',
+  stylus: '../assets/references/scene3_stylus_tablet_macro.jpg',
+  loan: '../assets/references/scene3_loan_creates_deposit.jpg',
+  mono: '../assets/references/scene4_money_supply_breakdown.jpg',
+  city: '../assets/references/scene6_conclusion_city.jpg',
+  thumb: '../assets/references/thumbnail_concept_1.jpg',
+};
+
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const lerp = (a,b,t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeExpo = t => clamp(t) === 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t));
+const easeInOut = t => -(Math.cos(Math.PI * clamp(t)) - 1) / 2;
+// Punchy spring overshoot for Top-1 YouTube typography pops!
+const springPop = t => {
+  t = clamp(t);
+  return 1 + Math.pow(2, -9 * t) * Math.sin((t * 10 - 0.75) * 2.1) * 0.42 * (t < 1 ? 1 : 0);
+};
+const plate = (src, sc, tx=0, ty=0, filt='') =>
+  `<img class="plate" src="${src}" style="transform:translate(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${ty.toFixed(1)}px)) scale(${sc.toFixed(4)});${filt ? 'filter:'+filt : ''}">`;
+
+// Seeded glowing embers + floating dust streaks (high-energy cinema atmosphere)
+const EMBERS = Array.from({length: 90}, (_, i) => ({
+  x: (i * 7919) % 1920,
+  y: (i * 104729) % 1080,
+  r: 1.0 + ((i * 29) % 100) / 38,
+  vy: 35 + ((i * 17) % 85),
+  vx: ((i % 2 ? 1 : -1) * (10 + (i % 18))),
+  op: 0.16 + ((i * 31) % 50) / 110,
+  gold: i % 3 !== 0,
+}));
+
+const ERASE_PTS = Array.from({length: 220}, (_, i) => ({
+  side: i % 2,
+  ox: (((i * 97) % 1000) / 1000 - 0.5) * 240,
+  oy: (((i * 53) % 1000) / 1000) * 140,
+  vy: 90 + ((i * 29) % 190),
+  vx: ((((i * 71) % 100) / 100) - 0.5) * 90,
+  r: 1.8 + ((i * 13) % 30) / 10,
+  d: ((i * 41) % 100) / 260,
+}));
+
+function buildBeats(tl) {
+  const s = Object.fromEntries(tl.scenes.map(x => [x.id, x]));
+  const beats = [];
+  const add = (id, t0, t1, badge, flashAt, shakeAt, fn) =>
+    beats.push({id, t0, t1, badge, flashAt, shakeAt, fn});
+
+  // ═══ ACT 1: COLD-OPEN VIRAL HOOK (Fast cuts + EMPTY slam!) ═══
+  const v1a = s.v1_hook.start, v1b = s.v1_hook.end;
+  const h1 = lerp(v1a, v1b, 0.30);
+  const h2 = lerp(v1a, v1b, 0.54);
+  const h3 = lerp(v1a, v1b, 0.78);
+
+  add('h_vault_slam', v1a, h1, 'THE BIGGEST BANK LIE', true, v1a + 0.02, (u) => {
+    const sc = lerp(1.22, 1.04, easeExpo(u));
+    const tx = lerp(40, -10, easeOut(u));
+    return plate(IMG.vault, sc, tx, 0, 'contrast(1.16) brightness(0.96) saturate(1.06)');
+  });
+
+  add('h_empty', h1, h2, 'THE BIGGEST BANK LIE', true, h1 + 0.02, (u) => {
+    const sc = lerp(1.48, 1.88, easeExpo(u));
+    const pop = springPop(u * 2.2);
+    return plate(IMG.vault, sc, -420, -110, 'contrast(1.24) brightness(0.62) saturate(0.8)')
+      + `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-bottom:100px">
+          <div class="slam" style="font-size:170px;color:#FFD257;transform:scale(${pop.toFixed(3)}) rotate(-3deg);text-shadow:0 0 60px rgba(255,210,87,0.55),0 14px 40px rgba(0,0,0,0.95)">EMPTY.</div>
+        </div>`;
+  });
+
+  add('h_vault_thumb', h2, h3, 'EXPOSED', false, null, (u) => {
+    const sc = lerp(1.14, 1.04, easeOut(u));
+    return plate(IMG.thumb, sc, 10, 0, 'contrast(1.18) brightness(0.98) saturate(1.08)');
+  });
+
+  add('h_lie_stamp', h3, v1b, 'EXPOSED', true, h3 + 0.04, (u) => {
+    const sc = lerp(1.08, 1.24, easeOut(u));
+    const stPop = lerp(2.2, 1.0, easeExpo(clamp(u * 2.5)));
+    return plate(IMG.vault, sc, 120, 0, 'brightness(0.40) contrast(1.2) blur(5px)')
+      + `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:100px;gap:22px">
+          <div class="slam" style="font-size:66px;color:#FFFFFF;letter-spacing:0.04em">BANKS LEND YOUR SAVINGS?</div>
+          <div class="stamp" style="font-size:96px;transform:scale(${stPop.toFixed(3)}) rotate(-6deg)">MYTH</div>
+        </div>`;
+  });
+
+  // ═══ ACT 2: £250,000 MORTGAGE MYSTERY ═══
+  const v2a = s.v2_mystery.start, v2b = s.v2_mystery.end;
+  const m1 = lerp(v2a, v2b, 0.24);
+  const m2 = lerp(v2a, v2b, 0.44);
+  const m3 = lerp(v2a, v2b, 0.65);
+  const m4 = lerp(v2a, v2b, 0.84);
+
+  add('m_arjun', v2a, m1, 'LONDON · CASE STUDY', true, null, (u) => {
+    const sc = lerp(1.05, 1.18, easeOut(u));
+    return plate(IMG.thumb, sc, -24, -10, 'contrast(1.15) brightness(0.96)');
+  });
+
+  add('m_250k', m1, m2, 'MORTGAGE APPROVED', true, m1 + 0.03, (u) => {
+    const num = Math.round(lerp(0, 250000, easeExpo(clamp(u * 1.45))) / 500) * 500;
+    const pop = springPop(u * 2.0);
+    return plate(IMG.loan, lerp(1.22, 1.38, easeOut(u)), 220, 40, 'brightness(0.45) contrast(1.2) blur(4px)')
+      + `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:100px">
+          <div style="font-size:24px;letter-spacing:0.32em;color:#4FE3FF;font-weight:900;margin-bottom:14px">INSTANT APPROVAL</div>
+          <div class="slam" style="font-size:158px;color:#FFD257;transform:scale(${pop.toFixed(3)});text-shadow:0 0 65px rgba(255,210,87,0.5),0 10px 36px rgba(0,0,0,0.95)">£${num.toLocaleString('en-GB')}</div>
+          <div style="font-size:24px;letter-spacing:0.18em;color:rgba(255,255,255,0.78);margin-top:14px;font-weight:700">NO ARMORED VAN · NO BASEMENT CASH</div>
+        </div>`;
+  });
+
+  add('m_zero', m2, m3, 'OTHER SAVERS’ ACCOUNTS', false, null, (u) => {
+    const p = easeOut(clamp(u * 1.4));
+    const lw = p * 1240;
+    return plate(IMG.mono, lerp(1.1, 1.2, u), 0, 0, 'brightness(0.28) blur(7px) contrast(1.2)')
+      + `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:90px">
+          <div style="font-size:22px;letter-spacing:0.3em;color:#4FE3FF;font-weight:900;margin-bottom:12px">MONEY TAKEN FROM SAVERS</div>
+          <div class="slam" style="font-size:146px;color:#FFFFFF;margin-bottom:36px">-£<span style="color:#FFD257">0.00</span></div>
+          <svg width="1360" height="100" viewBox="0 0 1360 100">
+            <line x1="60" y1="50" x2="1300" y2="50" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-dasharray="10 10"/>
+            <line x1="60" y1="50" x2="${60+lw}" y2="50" stroke="#4FE3FF" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="${60+lw}" cy="50" r="14" fill="#FFD257"/>
+          </svg>
+        </div>`;
+  });
+
+  add('m_nada', m3, m4, 'ZERO CASH MOVED', true, m3 + 0.04, (u) => {
+    const sc = lerp(1.06, 1.18, easeOut(u));
+    const stPop = lerp(2.1, 1.0, easeExpo(clamp(u * 2.4)));
+    return plate(IMG.vault, sc, -260, -60, 'brightness(0.46) contrast(1.25)')
+      + `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-bottom:90px">
+          <div class="stamp" style="font-size:108px;transform:scale(${stPop.toFixed(3)}) rotate(-4deg)">ZERO MOVED</div>
+        </div>`;
+  });
+
+  add('m_where', m4, v2b, 'THE BIG QUESTION', false, null, (u) => {
+    const sc = lerp(1.36, 1.56, easeOut(u));
+    return plate(IMG.loan, sc, 315, 75, 'contrast(1.18) brightness(0.92)')
+      + `<div style="position:absolute;right:90px;top:38%;transform:translateY(-50%);text-align:right">
+          <div class="slam" style="font-size:84px;color:#FFD257;text-shadow:0 8px 34px rgba(0,0,0,0.95)">WHERE<br><span style="color:#FFFFFF">DID IT</span><br>COME FROM?</div>
+        </div>`;
+  });
+
+  // ═══ ACT 3: THE PLOT TWIST — LOANS CREATE DEPOSITS ═══
+  const v3a = s.v3_twist.start, v3b = s.v3_twist.end;
+  const t1 = lerp(v3a, v3b, 0.24);
+  const t2 = lerp(v3a, v3b, 0.42);
+  const t3 = lerp(v3a, v3b, 0.62);
+  const t4 = lerp(v3a, v3b, 0.84);
+
+  add('t_stylus', v3a, t1, 'THE HIDDEN RULE', true, null, (u) => {
+    const sc = lerp(1.06, 1.28, easeOut(u));
+    const pulse = (u * 3.0) % 1;
+    const r = lerp(55, 290, easeOut(pulse));
+    return plate(IMG.stylus, sc, -18, 0, 'contrast(1.18) brightness(0.95) saturate(1.12)')
+      + `<svg width="1920" height="1080" style="position:absolute;inset:0;pointer-events:none">
+          <ellipse cx="1115" cy="738" rx="${r}" ry="${r*0.56}" fill="none" stroke="rgba(255,210,87,${((1-pulse)*0.85).toFixed(3)})" stroke-width="4"/>
+        </svg>`;
+  });
+
+  add('t_boom', t1, t2, 'PLOT TWIST', true, t1 + 0.03, (u) => {
+    const pop = springPop(u * 2.2);
+    return plate(IMG.loan, lerp(1.08, 1.24, easeOut(u)), 0, 0, 'brightness(0.42) contrast(1.22) blur(4px)')
+      + `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:90px">
+          <div class="slam" style="font-size:122px;color:#FFFFFF;transform:scale(${pop.toFixed(3)});text-shadow:0 12px 42px rgba(0,0,0,0.95)">
+            <span style="color:#FFD257">LOANS</span> CREATE<br><span style="color:#4FE3FF">DEPOSITS.</span>
+          </div>
+        </div>`;
+  });
+
+  add('t_room_hero', t2, t3, 'DOUBLE-ENTRY CREATION', true, null, (u) => {
+    const sc = lerp(1.03, 1.18, easeInOut(u));
+    const tx = lerp(-26, 26, easeInOut(u));
+    return plate(IMG.loan, sc, tx, 0, 'contrast(1.14) brightness(0.98) saturate(1.08)');
+  });
+
+  add('t_bars', t3, t4, 'INVENTED ON THE SPOT', false, t3 + 0.08, (u) => {
+    const g = easeExpo(clamp(u * 1.45));
+    const h = Math.round(g * 390);
+    const num = Math.round(lerp(0, 250000, g) / 1000) * 1000;
+    return plate(IMG.loan, lerp(1.15, 1.25, u), 0, 0, 'brightness(0.26) blur(8px) contrast(1.2)')
+      + `<div style="position:absolute;inset:0">
+          <div style="position:absolute;top:110px;width:100%;text-align:center">
+            <div class="slam" style="font-size:56px;color:#FFFFFF">TWO ENTRIES. <span style="color:#FFD257">INSTANT MONEY.</span></div>
+          </div>
+          <div style="position:absolute;left:420px;bottom:235px;width:320px;text-align:center">
+            <div style="height:${h}px;width:260px;margin:0 auto;background:linear-gradient(180deg,rgba(79,227,255,0.72),rgba(16,66,94,0.72));border:2px solid #4FE3FF;box-shadow:0 0 65px rgba(79,227,255,0.42)"></div>
+            <div style="margin-top:16px;font-size:17px;letter-spacing:0.22em;color:#4FE3FF;font-weight:900">1. BANK ASSET (LOAN)</div>
+            <div class="slam" style="font-size:44px;margin-top:4px">£${num.toLocaleString('en-GB')}</div>
+          </div>
+          <div style="position:absolute;left:50%;bottom:${235+Math.max(40,h*0.48)}px;transform:translateX(-50%);width:90px;height:90px;border-radius:50%;background:#0A0E14;border:3px solid #FFD257;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#FFD257;box-shadow:0 0 40px rgba(255,210,87,0.45)">=</div>
+          <div style="position:absolute;right:420px;bottom:235px;width:320px;text-align:center">
+            <div style="height:${h}px;width:260px;margin:0 auto;background:linear-gradient(180deg,rgba(255,210,87,0.85),rgba(140,94,20,0.68));border:2px solid #FFD257;box-shadow:0 0 75px rgba(255,210,87,0.48)"></div>
+            <div style="margin-top:16px;font-size:17px;letter-spacing:0.22em;color:#FFD257;font-weight:900">2. NEW DIGITAL DEPOSIT</div>
+            <div class="slam" style="font-size:44px;margin-top:4px;color:#FFD257">+£${num.toLocaleString('en-GB')}</div>
+          </div>
+        </div>`;
+  });
+
+  add('t_fresh', t4, v3b, 'INVENTED ON THE SPOT', true, t4 + 0.04, (u) => {
+    const sc = lerp(1.32, 1.48, easeOut(u));
+    const pop = springPop(u * 2.2);
+    return plate(IMG.loan, sc, 315, 70, 'contrast(1.18) brightness(0.9)')
+      + `<div style="position:absolute;right:88px;top:40%;transform:translateY(-50%) scale(${pop.toFixed(3)})">
+          <div class="stamp gold" style="font-size:66px;transform:rotate(-4deg)">NEW MONEY</div>
+        </div>`;
+  });
+
+  // ═══ ACT 4: 97% VS 3% SCALE SHOCK & DELETED FOREVER ═══
+  const v4a = s.v4_scale.start, v4b = s.v4_scale.end;
+  const sc1 = lerp(v4a, v4b, 0.25);
+  const sc2 = lerp(v4a, v4b, 0.44);
+  const sc3 = lerp(v4a, v4b, 0.62);
+  const sc4 = lerp(v4a, v4b, 0.84);
+
+  add('s_97', v4a, sc1, 'BANK OF ENGLAND DATA', true, v4a + 0.05, (u) => {
+    const sc = lerp(1.04, 1.18, easeOut(u));
+    const num = Math.round(lerp(0, 97, easeExpo(clamp(u * 1.4))));
+    return plate(IMG.mono, sc, -20, 0, 'contrast(1.18) brightness(0.94) saturate(1.12)')
+      + `<div style="position:absolute;left:84px;top:36%;transform:translateY(-50%)">
+          <div style="font-size:20px;letter-spacing:0.28em;color:#FFD257;font-weight:900;margin-bottom:8px">DIGITAL BANK DEPOSITS</div>
+          <div class="slam" style="font-size:190px;color:#FFD257;line-height:0.88;text-shadow:0 0 60px rgba(255,210,87,0.48),0 14px 40px rgba(0,0,0,0.95)">${num}%</div>
+          <div style="font-size:22px;color:rgba(255,255,255,0.82);margin-top:12px;font-weight:700">OF ALL UK PUBLIC MONEY</div>
+        </div>`;
+  });
+
+  add('s_3', sc1, sc2, 'PHYSICAL CASH', true, sc1 + 0.03, (u) => {
+    const sc = lerp(1.68, 2.08, easeOut(u));
+    const pop = springPop(u * 2.2);
+    return plate(IMG.mono, sc, -540, -265, 'contrast(1.22) brightness(0.92)')
+      + `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,9,14,0.82) 0%,rgba(6,9,14,0.45) 36%,rgba(0,0,0,0) 64%)"></div>`
+      + `<div style="position:absolute;left:84px;top:40%;transform:translateY(-50%) scale(${pop.toFixed(3)})">
+          <div style="font-size:20px;letter-spacing:0.28em;color:#4FE3FF;font-weight:900;margin-bottom:8px">NOTES &amp; COINS</div>
+          <div class="slam" style="font-size:190px;color:#FFFFFF;line-height:0.88;text-shadow:0 14px 44px rgba(0,0,0,0.95)">3<span style="color:#4FE3FF">%</span></div>
+          <div style="font-size:22px;color:rgba(255,255,255,0.82);margin-top:12px;font-weight:700">OF ALL UK PUBLIC MONEY</div>
+        </div>`;
+  });
+
+  add('s_wild', sc2, sc3, 'WAIT — IT GETS WILDER', true, null, (u) => {
+    return plate(IMG.thumb, lerp(1.06, 1.22, easeOut(u)), 40, -20, 'brightness(0.84) contrast(1.22) saturate(1.1)')
+      + `<div style="position:absolute;left:84px;top:42%;transform:translateY(-50%)">
+          <div class="slam" style="font-size:92px;color:#FFFFFF;text-shadow:0 10px 36px rgba(0,0,0,0.95)">WHEN YOU<br><span style="color:#FF595E">REPAY</span><br>A LOAN...</div>
+        </div>`;
+  });
+
+  add('s_delete', sc3, sc4, 'MONEY DESTRUCTION', true, sc3 + 0.10, (u) => {
+    const cut = easeInOut(clamp((u - 0.10) / 0.65));
+    const rem = Math.round(lerp(340, 120, cut));
+    const topOp = 1 - clamp((u - 0.18) / 0.35);
+    const stPop = lerp(2.2, 1.0, easeExpo(clamp((u - 0.28) * 3.0)));
+    return plate(IMG.mono, lerp(1.14, 1.26, u), 0, 0, 'brightness(0.24) blur(8px) contrast(1.22)')
+      + `<div style="position:absolute;inset:0">
+          ${[0,1].map(side => {
+            const x = side === 0 ? 555 : 1125;
+            const col = side === 0 ? '79,227,255' : '255,210,87';
+            return `<div style="position:absolute;left:${x}px;bottom:230px;width:240px">
+              <div style="position:absolute;bottom:${rem+cut*90}px;width:240px;height:110px;background:rgba(255,89,94,${(topOp*0.72).toFixed(3)});border:2px solid rgba(255,89,94,${topOp.toFixed(3)});opacity:${topOp.toFixed(3)}"></div>
+              <div style="height:${rem}px;width:240px;background:linear-gradient(180deg,rgba(${col},0.65),rgba(18,22,30,0.75));border:2px solid rgba(${col},0.9)"></div>
+            </div>`;
+          }).join('')}
+          ${u > 0.28 ? `<div style="position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) scale(${stPop.toFixed(3)}) rotate(-5deg)"><div class="stamp" style="font-size:108px">DELETED</div></div>` : ''}
+        </div>`;
+  });
+
+  add('s_law', sc4, v4b, 'THE IRON RULE', true, sc4 + 0.03, (u) => {
+    const p = easeExpo(clamp(u * 1.6));
+    return plate(IMG.city, lerp(1.08, 1.18, u), 0, 0, 'brightness(0.25) blur(8px) contrast(1.2)')
+      + `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:140px;padding-bottom:90px">
+          <div style="text-align:center">
+            <div style="height:220px;display:flex;align-items:flex-end;justify-content:center"><div style="width:190px;height:${Math.round(lerp(40,220,p))}px;background:#FFD257;box-shadow:0 0 60px rgba(255,210,87,0.5)"></div></div>
+            <div class="slam" style="font-size:48px;color:#FFD257;margin-top:20px">LENDING</div>
+            <div style="font-size:24px;font-weight:800;letter-spacing:0.12em">CREATES MONEY</div>
+          </div>
+          <div style="width:2px;height:280px;background:rgba(255,255,255,0.22)"></div>
+          <div style="text-align:center">
+            <div style="height:220px;display:flex;align-items:flex-end;justify-content:center"><div style="width:190px;height:${Math.round(lerp(220,24,p))}px;background:#FF595E;box-shadow:0 0 55px rgba(255,89,94,0.45)"></div></div>
+            <div class="slam" style="font-size:48px;color:#FF595E;margin-top:20px">REPAYMENT</div>
+            <div style="font-size:24px;font-weight:800;letter-spacing:0.12em">DESTROYS IT</div>
+          </div>
+        </div>`;
+  });
+
+  // ═══ ACT 5: MUMBAI ↔ LONDON, 3 BRAKES & RBI CRR 3% ═══
+  const v5a = s.v5_power.start, v5b = s.v5_power.end;
+  const p5_1 = lerp(v5a, v5b, 0.34);
+  const p5_2 = lerp(v5a, v5b, 0.64);
+
+  add('p_engine', v5a, p5_1, 'LONDON ↔ MUMBAI', true, null, (u) => {
+    const sc = lerp(1.06, 1.18, easeOut(u));
+    const arc = easeOut(clamp(u * 1.4));
+    const cards = [
+      [190, 440, 'LOAN ISSUED', 'Credit Spark', '#FFD257', clamp((u-0.05)*5)],
+      [810, 440, 'NEW OVENS', 'Growth & Scale', '#FFD257', clamp((u-0.22)*5)],
+      [1420, 355, 'STAFF WAGES', 'Jobs Created', '#FFD257', clamp((u-0.38)*5)],
+      [1420, 535, 'SUPPLIERS', 'Real Economy', '#4FE3FF', clamp((u-0.52)*5)],
+    ];
+    return plate(IMG.city, sc, 0, 0, 'brightness(0.45) contrast(1.16) saturate(1.05) blur(3px)')
+      + `<div style="position:absolute;inset:0">
+          <div style="position:absolute;top:116px;width:100%;text-align:center"><div class="slam" style="font-size:62px">THE <span style="color:#FFD257">REAL-WORLD</span> ENGINE</div></div>
+          <svg width="1920" height="1080" style="position:absolute;inset:0;z-index:1">
+            <path d="M 480 498 C 600 370, 700 370, 810 498" fill="none" stroke="#FFD257" stroke-width="4" stroke-dasharray="700" stroke-dashoffset="${Math.round(700*(1-arc))}"/>
+            <path d="M 1100 498 C 1220 420, 1300 412, 1420 412" fill="none" stroke="#FFD257" stroke-width="3.5" stroke-dasharray="700" stroke-dashoffset="${Math.round(700*(1-clamp((arc-0.2)*1.4)))}"/>
+            <path d="M 1100 498 C 1220 570, 1300 592, 1420 592" fill="none" stroke="#4FE3FF" stroke-width="3.5" stroke-dasharray="700" stroke-dashoffset="${Math.round(700*(1-clamp((arc-0.35)*1.6)))}"/>
+          </svg>
+          ${cards.map(([x,y,t,sb,c,op]) => `
+            <div style="position:absolute;z-index:2;left:${x}px;top:${y}px;width:290px;padding:18px 24px;background:rgba(8,12,18,0.88);border:2px solid ${c};box-shadow:0 0 36px ${c}33;opacity:${op.toFixed(3)}">
+              <div class="slam" style="font-size:24px;color:${c}">${t}</div>
+              <div style="font-size:18px;color:rgba(255,255,255,0.8);margin-top:4px;font-weight:700">${sb}</div>
+            </div>`).join('')}
+        </div>`;
+  });
+
+  add('p_brakes', p5_1, p5_2, '3 MASSIVE BRAKES', true, p5_1 + 0.14, (u) => {
+    const surge = easeExpo(clamp(u * 1.6));
+    const ceilY = lerp(70, 315, easeExpo(clamp((u - 0.10) / 0.30)));
+    const maxH = Math.max(90, 1080 - 250 - (ceilY + 62));
+    const hs = [0.78, 0.96, 1.0, 0.88, 0.98, 0.82];
+    return plate(IMG.mono, lerp(1.1, 1.2, u), 0, 0, 'brightness(0.28) blur(8px) contrast(1.22)')
+      + `<div style="position:absolute;inset:0">
+          <div style="position:absolute;top:110px;width:100%;text-align:center"><div class="slam" style="font-size:60px">WHY NOT <span style="color:#4FE3FF">INFINITE TRILLIONS?</span></div></div>
+          <div style="position:absolute;left:220px;right:220px;top:${ceilY}px;height:62px;background:linear-gradient(180deg,#63B8D8,#1E3B4D);border:2px solid #9AE8FF;box-shadow:0 22px 65px rgba(79,227,255,0.42);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;letter-spacing:0.22em;color:#FFFFFF">CAPITAL RULES · CREDIT RISK · CENTRAL BANKS</div>
+          <div style="position:absolute;left:280px;right:280px;bottom:250px;display:flex;justify-content:space-between;align-items:flex-end">
+            ${hs.map(m => {
+              const hh = Math.min(maxH, Math.round(surge * 460 * m));
+              const hit = hh >= maxH - 8;
+              return `<div style="width:146px;height:${hh}px;position:relative;background:linear-gradient(180deg,#FFD257,#7A5412);border:2px solid #FFE8A3;box-shadow:0 0 42px rgba(255,210,87,0.35)">
+                ${hit ? `<div style="position:absolute;top:-7px;left:-14px;right:-14px;height:9px;background:#4FE3FF;box-shadow:0 0 26px #4FE3FF"></div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+  });
+
+  add('p_rbi', p5_2, v5b, 'INDIA · RBI & BOE', true, p5_2 + 0.12, (u) => {
+    const rot = lerp(-48, 36, easeInOut(clamp((u - 0.08) / 0.65)));
+    return plate(IMG.city, lerp(1.06, 1.15, u), 0, 0, 'brightness(0.28) blur(8px) contrast(1.22)')
+      + `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:120px;padding-bottom:80px">
+          <svg width="460" height="460" viewBox="0 0 460 460">
+            <circle cx="230" cy="230" r="196" fill="rgba(8,12,18,0.88)" stroke="rgba(79,227,255,0.4)" stroke-width="3"/>
+            <circle cx="230" cy="230" r="168" fill="none" stroke="rgba(79,227,255,0.85)" stroke-width="22"/>
+            <circle cx="230" cy="230" r="168" fill="none" stroke="#FFD257" stroke-width="26" stroke-dasharray="34 1055" transform="rotate(-90 230 230)"/>
+            <g transform="rotate(${rot.toFixed(2)} 230 230)">
+              <line x1="230" y1="230" x2="230" y2="74" stroke="#FF595E" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="230" cy="230" r="20" fill="#FFD257"/>
+            </g>
+            <text x="230" y="308" text-anchor="middle" fill="#FFD257" font-size="40" font-weight="900">3.0%</text>
+            <text x="230" y="338" text-anchor="middle" fill="#FFFFFF" font-size="14" letter-spacing="3" font-weight="800">RBI CRR</text>
+          </svg>
+          <div style="max-width:650px">
+            <div class="slam" style="font-size:66px;line-height:1.0;margin-bottom:22px">SLAMMING THE <span style="color:#FF595E">BRAKES</span></div>
+            <div style="font-size:24px;line-height:1.5;color:rgba(255,255,255,0.86);font-weight:600">
+              <div style="margin-bottom:14px"><span style="color:#FFD257;font-weight:900">INDIA (RBI):</span> 3.0% Cash Reserve Ratio + Repo Rate.</div>
+              <div><span style="color:#4FE3FF;font-weight:900">UK (BOE):</span> Bank Rate + Basel Capital Rules.</div>
+            </div>
+          </div>
+        </div>`;
+  });
+
+  // ═══ ACT 6: EPIC FINALE ═══
+  const v6a = s.v6_outro.start, v6b = s.v6_outro.end;
+  const o1 = lerp(v6a, v6b, 0.72);
+
+  add('o_city', v6a, o1, 'TRUST · CREDIT · REPAYMENT', true, v6a + 0.03, (u) => {
+    const sc = lerp(1.03, 1.18, easeInOut(u));
+    const tx = lerp(24, -24, easeInOut(u));
+    const pulse = 0.55 + 0.45 * Math.sin(u * Math.PI * 5);
+    return plate(IMG.city, sc, tx, 0, 'contrast(1.16) brightness(0.98) saturate(1.12)')
+      + `<svg width="1920" height="1080" style="position:absolute;inset:0;opacity:${pulse.toFixed(3)}">
+          <path d="M 240 520 Q 590 220 960 470" fill="none" stroke="#FFD257" stroke-width="3"/>
+          <path d="M 600 450 Q 1000 180 1380 430" fill="none" stroke="#4FE3FF" stroke-width="2.5"/>
+        </svg>`;
+  });
+
+  add('o_end', o1, v6b, '', false, null, (u) => {
+    const op = clamp(u / 0.25) * (1 - clamp((u - 0.78) / 0.22));
+    return `<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,#1B2838 0%,#06080C 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:${op.toFixed(3)}">
+      <div style="font-size:18px;letter-spacing:0.38em;color:#FFD257;font-weight:900;margin-bottom:22px">EPISODE 01 · FINANCE DOCUMENTARY</div>
+      <div class="slam" style="font-size:84px;color:#FFFFFF;letter-spacing:0.06em">TRUST · <span style="color:#FFD257">CREDIT</span> · REPAYMENT</div>
+      <div style="margin-top:26px;font-size:20px;color:rgba(255,255,255,0.62);font-weight:600">Sources: Bank of England (2014) · Reserve Bank of India (CRR 3.0%)</div>
+    </div>`;
+  });
+
+  return beats;
+}
+
+const cam = document.getElementById('cam');
+const layerA = document.getElementById('layerA');
+const layerB = document.getElementById('layerB');
+const flash = document.getElementById('flash');
+const capEl = document.getElementById('cap');
+const pbar = document.getElementById('pbar');
+const badge = document.getElementById('badge');
+const btxt = document.getElementById('btxt');
+const bdot = document.getElementById('bdot');
+const fx = document.getElementById('fx').getContext('2d');
+
+let BEATS = null, CAPS = null;
+
+function drawFx(t) {
+  fx.clearRect(0, 0, 1920, 1080);
+  // Crisp floating golden embers/dust across every shot
+  for (const p of EMBERS) {
+    const yy = ((p.y - t * p.vy) % 1080 + 1080) % 1080;
+    const xx = ((p.x + Math.sin(t * 0.9 + p.y) * p.vx) % 1920 + 1920) % 1920;
+    fx.fillStyle = p.gold ? `rgba(255,212,102,${p.op.toFixed(3)})` : `rgba(110,225,255,${(p.op*0.75).toFixed(3)})`;
+    fx.beginPath(); fx.arc(xx, yy, p.r, 0, Math.PI * 2); fx.fill();
+  }
+  // Explosive red/gold deletion particles during s_delete
+  const del = BEATS && BEATS.find(b => b.id === 's_delete');
+  if (del && t >= del.t0 && t <= del.t1) {
+    const u = (t - del.t0) / (del.t1 - del.t0);
+    for (const q of ERASE_PTS) {
+      const qu = clamp((u - 0.08 - q.d) / 0.62);
+      if (qu <= 0 || qu >= 1) continue;
+      const bx = q.side === 0 ? 675 : 1245;
+      const px = bx + q.ox + q.vx * qu * 2.4;
+      const py = 560 - q.oy - q.vy * qu * 2.2;
+      fx.fillStyle = `rgba(255,95,98,${(Math.sin(qu*Math.PI)*0.92).toFixed(3)})`;
+      fx.beginPath(); fx.arc(px, py, q.r, 0, Math.PI * 2); fx.fill();
+    }
+  }
+}
+
+window.renderAt = function(t) {
+  const tl = window.TIMELINE;
+  if (!tl) return;
+  if (!BEATS) {
+    BEATS = buildBeats(tl);
+    CAPS = tl.scenes.flatMap(s => s.caps);
+  }
+  pbar.style.width = `${clamp(t / tl.total_duration) * 100}%`;
+
+  let idx = BEATS.findIndex(b => t >= b.t0 && t < b.t1);
+  if (idx === -1) idx = BEATS.length - 1;
+  const cur = BEATS[idx];
+  const u = clamp((t - cur.t0) / Math.max(0.01, cur.t1 - cur.t0));
+
+  // Snappy 0.14s whip-dissolve for high-energy Top-1 pacing!
+  const xf = 0.14;
+  const dt = t - cur.t0;
+  if (idx > 0 && dt < xf) {
+    const prev = BEATS[idx - 1];
+    const pu = clamp((t - prev.t0) / Math.max(0.01, prev.t1 - prev.t0));
+    layerA.innerHTML = prev.fn(pu, t); layerA.style.opacity = '1';
+    layerB.innerHTML = cur.fn(u, t); layerB.style.opacity = easeOut(dt / xf).toFixed(3);
+  } else {
+    layerA.innerHTML = ''; layerA.style.opacity = '0';
+    layerB.innerHTML = cur.fn(u, t); layerB.style.opacity = '1';
+  }
+
+  // Light-leak flash punch on big cuts
+  let fOp = 0;
+  if (cur.flashAt && dt < 0.22) fOp = (1 - dt / 0.22) * 0.52;
+  flash.style.opacity = fOp.toFixed(3);
+
+  // Subtle camera impact shake on bass drops / stamp slams!
+  let sx = 0, sy = 0, sscale = 1;
+  for (const b of BEATS) {
+    if (b.shakeAt != null && t >= b.shakeAt && t < b.shakeAt + 0.28) {
+      const st = (t - b.shakeAt) / 0.28;
+      const amp = (1 - st) * 14;
+      sx = Math.sin(t * 95) * amp;
+      sy = Math.cos(t * 112) * amp * 0.7;
+      sscale = 1 + (1 - st) * 0.025;
+    }
+  }
+  cam.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${sscale.toFixed(4)})`;
+
+  // Top-left live pill badge
+  if (cur.badge) {
+    badge.style.opacity = '1';
+    btxt.textContent = cur.badge;
+    bdot.style.opacity = (0.45 + 0.55 * Math.abs(Math.sin(t * 3.8))).toFixed(2);
+  } else {
+    badge.style.opacity = '0';
+  }
+
+  // Punchy 2–4 word kinetic captions with spring overshoot!
+  const c = CAPS.find(x => t >= x.start - 0.02 && t <= x.end + 0.04);
+  if (c && cur.id !== 'o_end') {
+    const cu = clamp((t - c.start) / 0.14);
+    const sc = lerp(0.84, 1.0, springPop(cu));
+    capEl.innerHTML = c.text.replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>');
+    capEl.style.opacity = '1';
+    capEl.style.transform = `translateX(-50%) scale(${sc.toFixed(3)})`;
+  } else {
+    capEl.style.opacity = '0';
+  }
+
+  drawFx(t);
+};
+</script>
+</body>
+</html>
